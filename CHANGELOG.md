@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 — 2026-11-20
+- Presets from the Photo Editing Prompt Library: Quick enhance + 20 presets (Quality, Color, Portrait, Cleanup, Finishing), multi-select.
+- Target area, intensity (Minimal/Subtle/Moderate/Strong), preservation prompt toggle, extra-strict rules; prompt built with the library formula.
+- "See the full prompt" preview; Reuse prompt resends the exact prompt.
+
 ## 1.1.0 — 2026-11-20
 - "Before / after" download: one labelled side-by-side image of the original and the edit (JPEG, up to 2048px tall).
 
