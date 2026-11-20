@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 — 2026-11-20
+- Download saves the full-size original, not the small preview.
+- Touchscreen laptops download directly instead of opening the Windows Share panel (Share sheet stays on iPhone/Android).
+
 ## 1.0.1 — 2026-11-20
 - Defaults are now 1K quality, one result per edit (≈2 credits with Seedream 5 Pro instead of 3). Applied once over earlier saved settings.
 

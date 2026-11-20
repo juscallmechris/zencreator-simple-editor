@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.0.1';
+  const VERSION = '1.0.2';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -156,7 +156,7 @@
       if (Array.isArray(v)) { v.forEach((x) => walk(x, key, d + 1)); return; }
       if (typeof v === 'object') {
         const id = v.asset_id || v.id;
-        const url = v.url || v.download_url || v.original_url;
+        const url = v.download_url || v.original_url || v.url;
         if ((id && UUID.test(id) && /asset/i.test(key || '')) || url) {
           add({ id: id && UUID.test(id) ? id : undefined, url: url || undefined, preview: v.preview_url });
           return;
@@ -167,10 +167,14 @@
     walk(res, '', 0);
     return out;
   }
+  // Prefer the asset's real download link (full-size original); fall back to any URL in the result.
   async function resolveOutput(o) {
-    if (o.url) return { preview: o.preview || o.url, full: o.url, id: o.id };
-    const u = await assetUrls(o.id);
-    return Object.assign({ id: o.id }, u);
+    if (o.id) {
+      const u = await assetUrls(o.id).catch(() => ({}));
+      const full = (u.full && !/\/preview_/.test(u.full)) ? u.full : (o.url && !/\/preview_/.test(o.url) ? o.url : (u.full || o.url));
+      return { id: o.id, preview: u.preview || o.preview || o.url, full };
+    }
+    return { preview: o.preview || o.url, full: o.url };
   }
 
   // ---------- download / share ----------
@@ -182,8 +186,10 @@
       const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
       const fname = (name || 'zencreator-edit') + '.' + ext;
       const file = new File([blob], fname, { type: blob.type || 'image/png' });
-      const touch = matchMedia('(pointer: coarse)').matches;
-      if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      // Share sheet only on real phones/tablets (it's how iPhone saves to Photos). Touchscreen laptops just download.
+      const ua = navigator.userAgent || '';
+      const mobile = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
       }
       const a = document.createElement('a');
