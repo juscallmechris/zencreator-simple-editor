@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.0 — 2026-11-20
+- "Before / after" download: one labelled side-by-side image of the original and the edit (JPEG, up to 2048px tall).
+
 ## 1.0.2 — 2026-11-20
 - Download saves the full-size original, not the small preview.
 - Touchscreen laptops download directly instead of opening the Windows Share panel (Share sheet stays on iPhone/Android).

@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.0.2';
+  const VERSION = '1.1.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -178,11 +178,38 @@
   }
 
   // ---------- download / share ----------
-  async function saveImage(url, name) {
+  async function fetchBlob(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('fetch ' + r.status);
+    return r.blob();
+  }
+  // Builds one image: before on the left, after on the right, same height, labelled.
+  async function sideBySide(beforeUrl, afterUrl) {
+    const [b, a] = await Promise.all([fetchBlob(beforeUrl), fetchBlob(afterUrl)].map((p) => p.then((x) => createImageBitmap(x))));
+    const H = Math.min(2048, Math.max(b.height, a.height));
+    const bw = Math.round(b.width * H / b.height);
+    const aw = Math.round(a.width * H / a.height);
+    const gap = Math.round(H * 0.01);
+    const c = document.createElement('canvas');
+    c.width = bw + gap + aw; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(b, 0, 0, bw, H);
+    g.drawImage(a, bw + gap, 0, aw, H);
+    const fs = Math.max(16, Math.round(H * 0.03));
+    g.font = '700 ' + fs + 'px -apple-system,Segoe UI,Roboto,sans-serif';
+    const label = (t, x) => {
+      const pad = fs * 0.45, w = g.measureText(t).width + pad * 2, hh = fs + pad * 1.4;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x, fs * 0.6, w, hh);
+      g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(t, x + pad, fs * 0.6 + hh / 2);
+    };
+    label('BEFORE', fs * 0.6);
+    label('AFTER', bw + gap + fs * 0.6);
+    return new Promise((res, rej) => c.toBlob((x) => (x ? res(x) : rej(new Error('Could not build image'))), 'image/jpeg', 0.92));
+  }
+  async function saveImage(url, name, prebuiltBlob) {
     try {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error('fetch ' + r.status);
-      const blob = await r.blob();
+      const blob = prebuiltBlob || await fetchBlob(url);
       const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
       const fname = (name || 'zencreator-edit') + '.' + ext;
       const file = new File([blob], fname, { type: blob.type || 'image/png' });
@@ -199,7 +226,7 @@
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     } catch (e) {
-      window.open(url, '_blank', 'noopener');
+      if (url) window.open(url, '_blank', 'noopener');
     }
   }
 
@@ -492,9 +519,13 @@
         const good = outs.filter((o) => o && (o.full || o.preview));
         status.textContent = st === 'partial' ? 'Partly done' : 'Done';
         if (!good.length) { body.append(h('div', { class: 'err', text: 'Finished, but no images came back. Check History.' })); return; }
-        let before = beforeUrl;
-        if (!before && job.before && job.before.asset) before = (await assetUrls(job.before.asset).catch(() => ({}))).preview;
-        body.append(resultView(good, before, job.prompt));
+        let before = beforeUrl, beforeFull = null;
+        if (job.before && job.before.asset) {
+          const bu = await assetUrls(job.before.asset).catch(() => ({}));
+          if (!before) before = bu.preview;
+          beforeFull = bu.full || null;
+        }
+        body.append(resultView(good, before, job.prompt, beforeFull));
         refreshBalance();
       } catch (e) {
         if (tries < 60 && (e.status === 429 || e.status >= 500 || e.status === 0)) { setTimeout(tick, 10000); return; }
@@ -507,7 +538,7 @@
   function dropPending(id) { lsSet(LS.pending, lsGet(LS.pending, []).filter((p) => p.id !== id)); }
 
   // Before/after compare + actions for a set of outputs
-  function resultView(outs, beforeUrl, promptText) {
+  function resultView(outs, beforeUrl, promptText, beforeFull) {
     let cur = 0;
     const wrap = h('div', { class: 'wrap', style: 'gap:10px' });
     const stage = h('div');
@@ -520,6 +551,19 @@
     if (strip) outs.forEach((o, i) => strip.append(h('img', { src: o.preview || o.full, alt: 'Result ' + (i + 1), onclick: () => { cur = i; render(); } })));
     const actions = h('div', { class: 'row' },
       h('button', { class: 'btn', text: '⬇︎ Download', onclick: () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)) }),
+      beforeUrl ? h('button', { class: 'btn', text: '⬇︎ Before / after', title: 'Download one image with the original and the edit side by side', onclick: async (e) => {
+        const btn = e.currentTarget; const old = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Building…';
+        try {
+          const blob = await sideBySide(beforeFull || beforeUrl, outs[cur].full || outs[cur].preview);
+          await saveImage(null, 'zencreator-before-after-' + (cur + 1), blob);
+        } catch (err) {
+          btn.textContent = 'Could not build it';
+          setTimeout(() => { btn.textContent = old; }, 2500);
+          return;
+        } finally { btn.disabled = false; }
+        btn.textContent = old;
+      } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', onclick: () => editFrom(outs[cur]) }) : null,
       promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = promptText; updateGo(); prompt.focus(); } }) : null);
@@ -615,11 +659,11 @@
         assetUrls(g.asset_id),
       ]);
       const inp = task && task.inputs && task.inputs[0];
-      let beforeUrl = null;
+      let beforeUrl = null, beforeFull = null;
       const firstIn = inp && inp.image_assets && inp.image_assets[0];
-      if (firstIn) beforeUrl = (await assetUrls(firstIn).catch(() => ({}))).preview || null;
+      if (firstIn) { const bu = await assetUrls(firstIn).catch(() => ({})); beforeUrl = bu.preview || null; beforeFull = bu.full || null; }
       body.textContent = '';
-      body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt));
+      body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt, beforeFull));
       if (inp && inp.prompt) body.append(h('div', { class: 'prompt', text: inp.prompt }));
       const meta = [inp && inp.model, inp && inp.tier, task && fmtDate(task.created_at)].filter(Boolean).join(' · ');
       if (meta) body.append(h('div', { class: 'muted', text: meta }));
