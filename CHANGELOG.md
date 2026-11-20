@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1 — 2026-11-20
+- Defaults are now 1K quality, one result per edit (≈2 credits with Seedream 5 Pro instead of 3). Applied once over earlier saved settings.
+
 ## 1.0.0 — 2026-11-20
 - First version: one-screen Image Editor over zencreator.pro.
 - Upload (tap, drag & drop, paste), prompt with quick presets, model/quality/count/shape options, approximate credit cost on the button.

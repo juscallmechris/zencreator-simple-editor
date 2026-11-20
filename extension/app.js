@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -60,8 +60,13 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
-  const settings = Object.assign({ model: 'SEEDREAM_5_PRO', tier: '2K', count: 1, ratio: 'auto', batch: false }, lsGet(LS.settings, {}));
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2 };
+  const stored = lsGet(LS.settings, {});
+  // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
+  if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
+  const settings = Object.assign({}, DEFAULTS, stored);
   const saveSettings = () => lsSet(LS.settings, settings);
+  saveSettings();
 
   // ---------- network ----------
   class ApiError extends Error { constructor(msg, status, code) { super(msg); this.status = status; this.code = code; } }
@@ -372,7 +377,7 @@
     selTier.textContent = '';
     const ts = tiersFor(settings.model);
     ts.forEach((t) => selTier.append(h('option', { value: t, text: t })));
-    if (!ts.includes(settings.tier)) settings.tier = '2K';
+    if (!ts.includes(settings.tier)) settings.tier = '1K';
     selTier.value = settings.tier;
   }
   fillTiers();
