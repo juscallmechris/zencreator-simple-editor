@@ -1,0 +1,680 @@
+// ZenCreator Simple Editor — app.js (MAIN world, document_idle)
+// One clean screen for the Image Editor: upload, describe, edit, compare, download, history.
+(() => {
+  if (window.__zcseApp) return;
+  window.__zcseApp = true;
+
+  const VERSION = '1.0.0';
+  const API = 'https://api.zencreator.pro';
+  const LS = {
+    key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
+  };
+  const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
+
+  // ---------- models (from ZenCreator public API docs) ----------
+  const MODELS = [
+    ['SEEDREAM_5_PRO', 'Seedream 5 Pro'],
+    ['SEEDREAM_5_5', 'Seedream 5.5'],
+    ['SEEDREAM_5', 'Seedream 5'],
+    ['NANO_BANANA', 'Nano Banana'],
+    ['NANO_BANANA_2_1', 'Nano Banana 2.1'],
+    ['GPT_IMAGE_2_5_FLARE', 'GPT Image 2.5 Flare'],
+    ['GPT_IMAGE_2_5_SUNBURST', 'GPT Image 2.5 Sunburst'],
+    ['QWEN_IMAGE', 'Qwen Image'],
+    ['QWEN_IMAGE_PRO', 'Qwen Image Pro'],
+    ['WAN_2_7_IMAGE', 'Wan 2.7 Image'],
+    ['WAN_2_7_IMAGE_PRO', 'Wan 2.7 Image Pro'],
+    ['IDEOGRAM_4_5', 'Ideogram 4.5'],
+    ['BACKGROUND_REMOVER', 'Background remover'],
+  ];
+  const TRUSTED_MODELS = [
+    ['GENERAL_NSFW', 'General (trusted accounts)'],
+    ['HY_IMAGE_3_5_NSFW', 'HY Image 3.5 (trusted accounts)'],
+    ['FLUX_KLEIN_NSFW', 'Flux Klein (trusted accounts)'],
+  ];
+  const RATIOS = ['auto', '1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '5:4', '21:9'];
+  const QUICK = [
+    ['Remove background', 'Remove the background, keep the subject exactly as is'],
+    ['Studio backdrop', 'Replace the background with a clean, plain studio backdrop'],
+    ['Relight', 'Relight the photo with soft, flattering golden-hour light'],
+    ['Fix & enhance', 'Enhance detail, fix skin and lighting, keep the person identical'],
+  ];
+  // Approximate credits per image, from the published price examples. null = unknown.
+  function costPerImage(model, tier) {
+    const t = tier;
+    switch (model) {
+      case 'GENERAL_NSFW': case 'QWEN_IMAGE': case 'SEEDREAM_5': case 'WAN_2_7_IMAGE':
+        return t === '4K' ? null : 1;
+      case 'SEEDREAM_5_5': return t === '1K' ? 2 : (t === '1.5K' || t === '2K') ? 3 : null;
+      case 'SEEDREAM_5_PRO': return t === '1K' ? 2 : t === '2K' ? 3 : null;
+      case 'QWEN_IMAGE_PRO': case 'WAN_2_7_IMAGE_PRO': return 2;
+      case 'HY_IMAGE_3_5_NSFW': return t === '4K' ? null : 2;
+      case 'NANO_BANANA': return t === '4K' ? null : 4;
+      case 'BACKGROUND_REMOVER': return 1;
+      default: return null;
+    }
+  }
+  const tiersFor = (m) => (m === 'SEEDREAM_5_5' ? ['1K', '1.5K', '2K', '4K'] : ['1K', '2K', '4K']);
+
+  // ---------- storage helpers ----------
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const getKey = () => lsGet(LS.key, '') || '';
+  const settings = Object.assign({ model: 'SEEDREAM_5_PRO', tier: '2K', count: 1, ratio: 'auto', batch: false }, lsGet(LS.settings, {}));
+  const saveSettings = () => lsSet(LS.settings, settings);
+
+  // ---------- network ----------
+  class ApiError extends Error { constructor(msg, status, code) { super(msg); this.status = status; this.code = code; } }
+
+  async function pub(path, opts = {}) {
+    const key = getKey();
+    if (!key) throw new ApiError('Add your ZenCreator API key in Settings first.', 0, 'no_key');
+    const headers = Object.assign({ Authorization: 'Bearer ' + key, Accept: 'application/json' }, opts.headers || {});
+    const r = await fetch(API + path, Object.assign({}, opts, { headers }));
+    let body = null;
+    try { body = await r.json(); } catch (e) {}
+    if (!r.ok) {
+      const code = body && body.error && body.error.code;
+      const msg = (body && body.error && body.error.message) || (body && body.message) || ('HTTP ' + r.status);
+      throw new ApiError(friendly(r.status, code, msg, r.headers.get('Retry-After')), r.status, code);
+    }
+    return body;
+  }
+  function friendly(status, code, msg, retry) {
+    if (status === 401) return 'Your API key was not accepted. Check it in Settings.';
+    if (status === 402) return 'Not enough credits for this edit.';
+    if (status === 403) return 'This key is missing a permission (needs "read" and "generate"), or the model is not available for your account.';
+    if (status === 413) return 'That image is too large (50 MB max).';
+    if (status === 415) return 'That file type is not supported.';
+    if (status === 429) return 'Too many requests. Try again' + (retry ? ' in ' + retry + 's.' : ' shortly.');
+    if (status === 422) return 'ZenCreator rejected a setting: ' + msg;
+    return msg;
+  }
+
+  function waitSession(ms = 8000) {
+    if (S.ready) return Promise.resolve(true);
+    return new Promise((res) => {
+      const t = setTimeout(() => res(!!S.ready), ms);
+      window.addEventListener('zcse:session', () => { clearTimeout(t); res(true); }, { once: true });
+    });
+  }
+  async function priv(path) {
+    await waitSession();
+    if (!S.ready) throw new ApiError('Waiting for your ZenCreator login. Reload the page if this persists.', 0, 'no_session');
+    const r = await fetch(API + path, { headers: Object.assign({ Accept: 'application/json' }, S.h) });
+    if (!r.ok) throw new ApiError('History request failed (HTTP ' + r.status + ').', r.status);
+    return r.json();
+  }
+  const assetCache = new Map();
+  async function assetUrls(id) {
+    if (assetCache.has(id)) return assetCache.get(id);
+    const p = Promise.all([
+      priv('/api/v1/assets/' + id + '/preview').then((j) => j.preview_url).catch(() => null),
+      priv('/api/v1/assets/' + id + '/download').then((j) => j.download_url).catch(() => null),
+    ]).then(([preview, full]) => ({ preview: preview || full, full: full || preview }));
+    assetCache.set(id, p);
+    p.catch(() => assetCache.delete(id));
+    return p;
+  }
+
+  async function uploadAsset(file) {
+    const tryType = async (mt) => {
+      const fd = new FormData();
+      fd.append('media_type', mt);
+      fd.append('file', file, file.name || 'image.png');
+      return pub('/api/public/v1/assets', { method: 'POST', body: fd });
+    };
+    let j;
+    try { j = await tryType('image'); }
+    catch (e) {
+      if (e.status === 422 || e.status === 415) j = await tryType(file.type || 'image/png');
+      else throw e;
+    }
+    const id = j && (j.asset_id || j.id || (j.asset && j.asset.id));
+    if (!id) throw new ApiError('Upload finished but no asset id came back.', 0);
+    return id;
+  }
+
+  // Pull image outputs out of a result payload: strings that are asset ids or URLs.
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function extractOutputs(res) {
+    const out = [];
+    const seen = new Set();
+    const add = (o) => { const k = o.id || o.url; if (k && !seen.has(k)) { seen.add(k); out.push(o); } };
+    const walk = (v, key, d) => {
+      if (d > 6 || v == null) return;
+      if (typeof v === 'string') {
+        if (UUID.test(v) && /asset/i.test(key || '')) add({ id: v });
+        else if (/^https?:\/\//.test(v) && /url/i.test(key || '') && !/preview/i.test(key || '')) add({ url: v });
+        return;
+      }
+      if (Array.isArray(v)) { v.forEach((x) => walk(x, key, d + 1)); return; }
+      if (typeof v === 'object') {
+        const id = v.asset_id || v.id;
+        const url = v.url || v.download_url || v.original_url;
+        if ((id && UUID.test(id) && /asset/i.test(key || '')) || url) {
+          add({ id: id && UUID.test(id) ? id : undefined, url: url || undefined, preview: v.preview_url });
+          return;
+        }
+        Object.keys(v).forEach((k) => { if (!/^(input|inputs|request)$/i.test(k)) walk(v[k], k, d + 1); });
+      }
+    };
+    walk(res, '', 0);
+    return out;
+  }
+  async function resolveOutput(o) {
+    if (o.url) return { preview: o.preview || o.url, full: o.url, id: o.id };
+    const u = await assetUrls(o.id);
+    return Object.assign({ id: o.id }, u);
+  }
+
+  // ---------- download / share ----------
+  async function saveImage(url, name) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('fetch ' + r.status);
+      const blob = await r.blob();
+      const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+      const fname = (name || 'zencreator-edit') + '.' + ext;
+      const file = new File([blob], fname, { type: blob.type || 'image/png' });
+      const touch = matchMedia('(pointer: coarse)').matches;
+      if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    } catch (e) {
+      window.open(url, '_blank', 'noopener');
+    }
+  }
+
+  // ---------- DOM helpers ----------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'text') el.textContent = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return el;
+  }
+  const fmtDate = (s) => { try { return new Date(s).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+
+  // ---------- styles ----------
+  const CSS = `
+  :host{all:initial}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  .root{position:fixed;inset:0;z-index:2147483646;background:#0e0f13;color:#ececf1;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #22242c}
+  header .title{font-weight:650;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .credits{font-size:13px;color:#b9a8ff;background:#1d1a2e;border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .tabs{display:flex;gap:4px;padding:8px 14px 0}
+  .tab{flex:1;max-width:160px;background:none;border:0;color:#9a9caa;padding:10px;border-bottom:2px solid transparent;font:inherit;font-weight:600;cursor:pointer}
+  .tab.on{color:#fff;border-color:#8b6cff}
+  main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+  .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  button{font:inherit;cursor:pointer}
+  .btn{background:#23252e;color:#ececf1;border:1px solid #30333e;border-radius:10px;padding:10px 14px;font-weight:600}
+  .btn:hover{background:#2b2e39}
+  .btn.primary{background:linear-gradient(90deg,#7c5cff,#b14cff);border:0;color:#fff;padding:14px;font-size:16px}
+  .btn.primary:disabled{opacity:.45;cursor:default}
+  .btn.ghost{background:none;border-color:transparent;color:#b5b7c4}
+  .btn.sm{padding:7px 10px;font-size:13px}
+  .drop{border:1.5px dashed #3a3d4a;border-radius:14px;padding:18px;text-align:center;color:#9a9caa;cursor:pointer;background:#14151b}
+  .drop.over{border-color:#8b6cff;background:#1a1730}
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#222}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:24px;padding:0}
+  .thumb .badge{position:absolute;left:3px;bottom:3px;font-size:10px;background:rgba(0,0,0,.7);border-radius:6px;padding:1px 5px}
+  textarea,input,select{font:inherit;font-size:16px;color:#ececf1;background:#14151b;border:1px solid #30333e;border-radius:10px;padding:10px 12px;width:100%}
+  textarea{min-height:96px;resize:vertical}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#9a9caa;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{background:#1b1d25;border:1px solid #2c2f3a;color:#cfd0da;border-radius:999px;padding:6px 11px;font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .muted{color:#8d8f9c;font-size:13px}
+  .err{background:#3a1620;border:1px solid #6b2333;color:#ffc9d3;border-radius:10px;padding:10px 12px;font-size:14px}
+  .ok{background:#13281e;border:1px solid #1f5137;color:#bff0d3;border-radius:10px;padding:10px 12px;font-size:14px}
+  details summary{cursor:pointer;color:#b5b7c4;font-weight:600;padding:4px 0}
+  .job{background:#14151b;border:1px solid #262833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:#b14cff;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#000;user-select:none;touch-action:pan-y}
+  .ba img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
+  .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none}
+  .ba .line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
+  .ba .lbl{position:absolute;top:8px;font-size:11px;font-weight:700;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:6px;pointer-events:none}
+  .ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;padding:0;border:0}
+  .outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+  .outs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
+  .outs img.on{border-color:#8b6cff}
+  .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .hist button{padding:0;border:0;background:#1a1b22;border-radius:12px;overflow:hidden;aspect-ratio:3/4}
+  .hist img{width:100%;height:100%;object-fit:cover;display:block}
+  .hist .ph{display:flex;align-items:center;justify-content:center;height:100%;color:#777;font-size:12px}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center;z-index:2}
+  .sheet .card{background:#14151b;width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+  @media(min-width:800px){.sheet{align-items:center}.sheet .card{border-radius:16px}}
+  .prompt{white-space:pre-wrap;word-break:break-word;background:#0e0f13;border-radius:10px;padding:10px;font-size:14px;max-height:160px;overflow:auto}
+  .fab{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483645;background:linear-gradient(90deg,#7c5cff,#b14cff);color:#fff;border:0;border-radius:999px;padding:11px 16px;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
+  a{color:#b9a8ff}
+  `;
+
+  // ---------- mount ----------
+  const host = h('div', { id: 'zcse-host' });
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.append(h('style', { text: CSS }));
+  const fab = h('button', { class: 'fab', onclick: () => open(true), text: '✦ Simple editor' });
+  const root = h('div', { class: 'root' });
+  shadow.append(fab, root);
+
+  let tab = 'edit';
+  const title = h('div', { class: 'title', text: 'Image Editor' });
+  const credits = h('span', { class: 'credits', hidden: true });
+  const tabEdit = h('button', { class: 'tab on', text: 'Edit', onclick: () => setTab('edit') });
+  const tabHist = h('button', { class: 'tab', text: 'History', onclick: () => setTab('history') });
+  const btnSettings = h('button', { class: 'btn ghost sm', title: 'Settings', 'aria-label': 'Settings', text: '⚙︎', onclick: () => showSettings() });
+  const btnSite = h('button', { class: 'btn sm', text: 'Full site', title: 'Back to the normal ZenCreator site', onclick: () => open(false) });
+  root.append(
+    h('header', null, title, credits, btnSettings, btnSite),
+    h('div', { class: 'tabs' }, tabEdit, tabHist),
+  );
+  const main = h('main');
+  root.append(main);
+  const editView = h('div', { class: 'wrap' });
+  const histView = h('div', { class: 'wrap', hidden: true });
+  main.append(editView, histView);
+
+  function setTab(t) {
+    tab = t;
+    tabEdit.classList.toggle('on', t === 'edit');
+    tabHist.classList.toggle('on', t === 'history');
+    editView.hidden = t !== 'edit';
+    histView.hidden = t !== 'history';
+    if (t === 'history' && !hist.loaded) loadHistory(true);
+    main.scrollTop = 0;
+  }
+
+  function open(on) {
+    root.hidden = !on;
+    fab.hidden = on;
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+    if (on) refreshBalance();
+  }
+
+  // ---------- Edit view ----------
+  // inputs: [{kind:'file', file, url} | {kind:'asset', id, url}]
+  let inputs = [];
+  let busy = false;
+  const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { addFiles(e.target.files); e.target.value = ''; } });
+  const thumbs = h('div', { class: 'thumbs' });
+  const dropText = h('div', null, h('div', { style: 'font-size:28px' , text: '＋' }), h('div', { text: 'Tap to add photos' }), h('div', { class: 'muted', text: 'or drop / paste them here. First photo is the base.' }));
+  const drop = h('div', { class: 'drop', onclick: (e) => { if (e.target.closest('.x')) return; fileInput.click(); } }, dropText, thumbs);
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  window.addEventListener('paste', (e) => {
+    if (root.hidden || tab !== 'edit') return;
+    const fs = [...(e.clipboardData && e.clipboardData.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (fs.length) { e.preventDefault(); addFiles(fs); }
+  });
+
+  function addFiles(list) {
+    for (const f of [...list]) {
+      if (!f.type.startsWith('image/')) continue;
+      inputs.push({ kind: 'file', file: f, url: URL.createObjectURL(f) });
+    }
+    renderThumbs();
+  }
+  function addAsset(id, url) {
+    inputs.push({ kind: 'asset', id, url });
+    renderThumbs();
+  }
+  function renderThumbs() {
+    thumbs.textContent = '';
+    dropText.hidden = inputs.length > 0;
+    inputs.forEach((it, i) => {
+      thumbs.append(h('div', { class: 'thumb' },
+        h('img', { src: it.url, alt: '' }),
+        i === 0 && inputs.length > 1 ? h('span', { class: 'badge', text: 'base' }) : null,
+        h('button', { class: 'x', 'aria-label': 'Remove', text: '✕', onclick: (e) => {
+          e.stopPropagation();
+          if (it.kind === 'file') URL.revokeObjectURL(it.url);
+          inputs.splice(i, 1); renderThumbs();
+        } })));
+    });
+    if (inputs.length) thumbs.append(h('div', { class: 'thumb', style: 'display:flex;align-items:center;justify-content:center;font-size:26px;color:#888', text: '＋' }));
+    updateGo();
+  }
+
+  const prompt = h('textarea', { placeholder: 'Describe the edit… e.g. "Change the dress to red silk, keep everything else the same"', oninput: () => updateGo() });
+  prompt.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); go(); } });
+  const chips = h('div', { class: 'chips' }, QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => { prompt.value = text; updateGo(); prompt.focus(); } })));
+
+  const selModel = h('select', { onchange: () => { settings.model = selModel.value; fillTiers(); saveSettings(); updateGo(); } },
+    MODELS.map(([v, l]) => h('option', { value: v, text: l })),
+    h('optgroup', { label: 'Trusted accounts only' }, TRUSTED_MODELS.map(([v, l]) => h('option', { value: v, text: l }))));
+  selModel.value = settings.model;
+  const selTier = h('select', { onchange: () => { settings.tier = selTier.value; saveSettings(); updateGo(); } });
+  function fillTiers() {
+    selTier.textContent = '';
+    const ts = tiersFor(settings.model);
+    ts.forEach((t) => selTier.append(h('option', { value: t, text: t })));
+    if (!ts.includes(settings.tier)) settings.tier = '2K';
+    selTier.value = settings.tier;
+  }
+  fillTiers();
+  const selCount = h('select', { onchange: () => { settings.count = +selCount.value; saveSettings(); updateGo(); } }, [1, 2, 3, 4].map((n) => h('option', { value: n, text: n + (n === 1 ? ' result' : ' results') })));
+  selCount.value = settings.count;
+  const selRatio = h('select', { onchange: () => { settings.ratio = selRatio.value; saveSettings(); } }, RATIOS.map((r) => h('option', { value: r, text: r === 'auto' ? 'Same as photo' : r })));
+  selRatio.value = settings.ratio;
+  const chkBatch = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.batch = chkBatch.checked; saveSettings(); updateGo(); } });
+  chkBatch.checked = settings.batch;
+
+  const opts = h('details', null, h('summary', { text: 'Options' }),
+    h('div', { class: 'grid2', style: 'margin-top:8px' },
+      h('label', { class: 'f' }, 'Model', selModel),
+      h('label', { class: 'f' }, 'Quality', selTier),
+      h('label', { class: 'f' }, 'How many', selCount),
+      h('label', { class: 'f' }, 'Shape', selRatio)),
+    h('label', { class: 'row muted', style: 'margin-top:10px' }, chkBatch, 'Edit each photo separately (instead of combining them)'));
+  const optSummary = h('div', { class: 'muted' });
+
+  const goBtn = h('button', { class: 'btn primary', onclick: () => go() });
+  const editMsg = h('div', { hidden: true });
+  const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
+
+  editView.append(fileInput, drop, h('div', null, prompt), chips, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
+
+  function estimate() {
+    const per = costPerImage(settings.model, settings.tier);
+    if (per == null) return null;
+    const n = settings.count * (settings.batch ? Math.max(1, inputs.length) : 1);
+    return per * n;
+  }
+  function updateGo() {
+    const est = estimate();
+    goBtn.textContent = busy ? 'Starting…' : 'Edit' + (est != null ? ' · ≈' + est + ' credit' + (est === 1 ? '' : 's') : '');
+    goBtn.disabled = busy || !inputs.length || !prompt.value.trim();
+    const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === settings.model);
+    optSummary.textContent = (m ? m[1] : settings.model) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
+  }
+  function showMsg(el, text, kind) { el.className = kind || 'err'; el.textContent = text; el.hidden = !text; }
+
+  async function go() {
+    if (busy || !inputs.length || !prompt.value.trim()) return;
+    if (!getKey()) { showSettings('Add your API key to start editing.'); return; }
+    busy = true; updateGo(); showMsg(editMsg, '');
+    const snapshot = inputs.slice();
+    const text = prompt.value.trim();
+    try {
+      const ids = [];
+      for (const it of snapshot) ids.push(it.kind === 'asset' ? it.id : await uploadAsset(it.file));
+      const input = {
+        image_assets: ids,
+        prompt: text,
+        model: settings.model,
+        tier: settings.tier,
+        number_of_images: settings.count,
+      };
+      if (settings.ratio !== 'auto') input.ratio = settings.ratio;
+      if (settings.batch && ids.length > 1) input.batch_mode = true;
+      const idem = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random();
+      const g = await pub('/api/public/v1/generations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idem },
+        body: JSON.stringify({ tool: 'image_editor', input }),
+      });
+      const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
+      if (!gid) throw new ApiError('Edit started, but no id came back. Check History in a minute.', 0);
+      const job = { id: gid, prompt: text, model: settings.model, before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
+      const pend = lsGet(LS.pending, []);
+      pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
+      startJob(job, snapshot[0].url);
+      hist.loaded = false;
+    } catch (e) {
+      showMsg(editMsg, e.message || String(e));
+    } finally {
+      busy = false; updateGo();
+    }
+  }
+
+  // ---------- jobs (running + finished edits in this session) ----------
+  function startJob(job, beforeUrl) {
+    const status = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Queued…');
+    const body = h('div', { class: 'wrap', style: 'gap:10px' });
+    const card = h('div', { class: 'job' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: job.prompt }), status),
+      body);
+    jobs.prepend(card);
+    let tries = 0;
+    const tick = async () => {
+      tries++;
+      try {
+        const s = await pub('/api/public/v1/generations/' + encodeURIComponent(job.id));
+        const st = (s && (s.status || (s.generation && s.generation.status))) || 'processing';
+        if (st === 'queued' || st === 'processing') {
+          status.textContent = ''; status.append(h('span', { class: 'spin' }), st === 'queued' ? 'Queued…' : 'Editing…');
+          setTimeout(tick, tries < 4 ? 5000 : 7000);
+          return;
+        }
+        dropPending(job.id);
+        if (st === 'failed') {
+          status.textContent = '';
+          body.append(h('div', { class: 'err', text: 'Edit failed' + (s.error ? ': ' + (s.error.message || s.error) : '.') + ' Credits are refunded automatically.' }));
+          return;
+        }
+        const res = await pub('/api/public/v1/generations/' + encodeURIComponent(job.id) + '/result');
+        const outs = await Promise.all(extractOutputs(res).map((o) => resolveOutput(o).catch(() => null)));
+        const good = outs.filter((o) => o && (o.full || o.preview));
+        status.textContent = st === 'partial' ? 'Partly done' : 'Done';
+        if (!good.length) { body.append(h('div', { class: 'err', text: 'Finished, but no images came back. Check History.' })); return; }
+        let before = beforeUrl;
+        if (!before && job.before && job.before.asset) before = (await assetUrls(job.before.asset).catch(() => ({}))).preview;
+        body.append(resultView(good, before, job.prompt));
+        refreshBalance();
+      } catch (e) {
+        if (tries < 60 && (e.status === 429 || e.status >= 500 || e.status === 0)) { setTimeout(tick, 10000); return; }
+        status.textContent = '';
+        body.append(h('div', { class: 'err', text: e.message || String(e) }));
+      }
+    };
+    setTimeout(tick, 3000);
+  }
+  function dropPending(id) { lsSet(LS.pending, lsGet(LS.pending, []).filter((p) => p.id !== id)); }
+
+  // Before/after compare + actions for a set of outputs
+  function resultView(outs, beforeUrl, promptText) {
+    let cur = 0;
+    const wrap = h('div', { class: 'wrap', style: 'gap:10px' });
+    const stage = h('div');
+    const strip = outs.length > 1 ? h('div', { class: 'outs' }) : null;
+    const render = () => {
+      stage.textContent = '';
+      stage.append(compare(beforeUrl, outs[cur].full || outs[cur].preview));
+      if (strip) [...strip.children].forEach((im, i) => im.classList.toggle('on', i === cur));
+    };
+    if (strip) outs.forEach((o, i) => strip.append(h('img', { src: o.preview || o.full, alt: 'Result ' + (i + 1), onclick: () => { cur = i; render(); } })));
+    const actions = h('div', { class: 'row' },
+      h('button', { class: 'btn', text: '⬇︎ Download', onclick: () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)) }),
+      outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
+      outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', onclick: () => editFrom(outs[cur]) }) : null,
+      promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = promptText; updateGo(); prompt.focus(); } }) : null);
+    wrap.append(stage);
+    if (strip) wrap.append(strip);
+    wrap.append(actions);
+    render();
+    return wrap;
+  }
+  function editFrom(o) {
+    closeSheet();
+    setTab('edit');
+    inputs.forEach((it) => { if (it.kind === 'file') URL.revokeObjectURL(it.url); });
+    inputs = [];
+    addAsset(o.id, o.preview || o.full);
+    prompt.value = '';
+    updateGo();
+    prompt.focus();
+  }
+
+  function compare(beforeUrl, afterUrl) {
+    const box = h('div', { class: 'ba' });
+    const after = h('img', { src: afterUrl, alt: 'After' });
+    box.append(after);
+    if (!beforeUrl) return box;
+    const before = h('img', { class: 'before', src: beforeUrl, alt: 'Before' });
+    const line = h('div', { class: 'line' });
+    const range = h('input', { type: 'range', min: 0, max: 100, value: 50, 'aria-label': 'Before / after' });
+    const set = (v) => { before.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)'; line.style.left = v + '%'; };
+    range.addEventListener('input', () => set(+range.value));
+    set(50);
+    box.append(before, line, h('span', { class: 'lbl', style: 'left:8px', text: 'BEFORE' }), h('span', { class: 'lbl', style: 'right:8px', text: 'AFTER' }), range);
+    return box;
+  }
+
+  // ---------- History ----------
+  const hist = { page: 0, total: 0, loaded: false, loading: false };
+  const histGrid = h('div', { class: 'hist' });
+  const histMsg = h('div', { hidden: true });
+  const histMore = h('button', { class: 'btn', text: 'Load more', hidden: true, onclick: () => loadHistory(false) });
+  const histHead = h('div', { class: 'row', style: 'justify-content:space-between' },
+    h('div', { class: 'muted', text: 'Your Image Editor results, newest first' }),
+    h('button', { class: 'btn sm', text: '↻ Refresh', onclick: () => loadHistory(true) }));
+  histView.append(histHead, histMsg, histGrid, histMore);
+
+  async function loadHistory(reset) {
+    if (hist.loading) return;
+    hist.loading = true;
+    showMsg(histMsg, '');
+    if (reset) { hist.page = 0; histGrid.textContent = ''; }
+    histMore.hidden = true;
+    const loadingEl = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Loading…');
+    histView.append(loadingEl);
+    try {
+      const next = hist.page + 1;
+      const j = await priv('/api/v1/task-generations?tool_name=image_editor&limit=30&page=' + next);
+      const items = (j && j.generations) || [];
+      hist.page = next; hist.total = j.total || 0; hist.loaded = true;
+      if (reset && !items.length) showMsg(histMsg, 'No Image Editor results yet.', 'ok');
+      items.forEach((g) => {
+        const ok = g.status === 'completed' && g.asset_id;
+        histGrid.append(h('button', { 'aria-label': 'Open result', onclick: () => ok && openHistory(g) },
+          ok && g.asset_preview_url ? h('img', { src: g.asset_preview_url, alt: '', loading: 'lazy' }) : h('div', { class: 'ph', text: g.status || '…' })));
+      });
+      histMore.hidden = histGrid.children.length >= hist.total || !items.length;
+    } catch (e) {
+      showMsg(histMsg, e.message || String(e));
+    } finally {
+      loadingEl.remove();
+      hist.loading = false;
+    }
+  }
+
+  let sheet = null;
+  function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
+  function openSheet(...content) {
+    closeSheet();
+    const card = h('div', { class: 'card' },
+      h('div', { class: 'row', style: 'justify-content:flex-end' }, h('button', { class: 'btn sm', text: 'Close', onclick: closeSheet })),
+      ...content);
+    sheet = h('div', { class: 'sheet', onclick: (e) => { if (e.target === sheet) closeSheet(); } }, card);
+    root.append(sheet);
+    return card;
+  }
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+  async function openHistory(g) {
+    const body = h('div', { class: 'wrap', style: 'gap:10px' }, h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Loading…'));
+    openSheet(body);
+    try {
+      const [task, out] = await Promise.all([
+        priv('/api/v1/tools/tasks/' + g.task_id).catch(() => null),
+        assetUrls(g.asset_id),
+      ]);
+      const inp = task && task.inputs && task.inputs[0];
+      let beforeUrl = null;
+      const firstIn = inp && inp.image_assets && inp.image_assets[0];
+      if (firstIn) beforeUrl = (await assetUrls(firstIn).catch(() => ({}))).preview || null;
+      body.textContent = '';
+      body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt));
+      if (inp && inp.prompt) body.append(h('div', { class: 'prompt', text: inp.prompt }));
+      const meta = [inp && inp.model, inp && inp.tier, task && fmtDate(task.created_at)].filter(Boolean).join(' · ');
+      if (meta) body.append(h('div', { class: 'muted', text: meta }));
+    } catch (e) {
+      body.textContent = '';
+      body.append(h('div', { class: 'err', text: e.message || String(e) }));
+    }
+  }
+
+  // ---------- Settings ----------
+  function showSettings(note) {
+    const keyIn = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'zc_live_…', value: getKey() });
+    const msg = h('div', { hidden: true });
+    const auto = h('input', { type: 'checkbox', style: 'width:auto' });
+    auto.checked = lsGet(LS.autoOpen, true);
+    const card = openSheet(
+      h('div', { style: 'font-weight:650;font-size:17px', text: 'Settings' }),
+      note ? h('div', { class: 'ok', text: note }) : null,
+      h('label', { class: 'f' }, 'ZenCreator API key', keyIn),
+      h('div', { class: 'muted' },
+        'Create one on ',
+        h('a', { href: '/api-keys', target: '_blank', rel: 'noopener', text: 'your API Keys page' }),
+        ' (opens in a new tab)',
+        ' with the "read" and "generate" permissions, then paste it here. It is stored only in this browser, on zencreator.pro.'),
+      msg,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', text: 'Save & test', onclick: async () => {
+          lsSet(LS.key, keyIn.value.trim());
+          showMsg(msg, 'Checking…', 'ok');
+          try { const b = await refreshBalance(true); showMsg(msg, 'Key works.' + (b != null ? ' Balance: ' + b + ' credits.' : ''), 'ok'); }
+          catch (e) { showMsg(msg, e.message || String(e)); }
+        } }),
+        h('button', { class: 'btn ghost', text: 'Remove key', onclick: () => { lsSet(LS.key, ''); keyIn.value = ''; credits.hidden = true; showMsg(msg, 'Key removed from this browser.', 'ok'); } })),
+      h('label', { class: 'row muted' }, auto, 'Open this simple editor automatically on zencreator.pro'),
+      h('div', { class: 'muted', text: 'Simple Editor v' + VERSION }));
+    auto.addEventListener('change', () => lsSet(LS.autoOpen, auto.checked));
+    if (!getKey()) setTimeout(() => keyIn.focus(), 50);
+    return card;
+  }
+
+  async function refreshBalance(throwOnErr) {
+    if (!getKey()) { credits.hidden = true; return null; }
+    try {
+      const b = await pub('/api/public/v1/balance');
+      let n = null;
+      if (typeof b === 'number') n = b;
+      else if (b) for (const k of ['credits', 'balance', 'available', 'total', 'amount']) { if (typeof b[k] === 'number') { n = b[k]; break; } }
+      if (n == null && b) { const f = Object.values(b).find((v) => typeof v === 'number'); if (f != null) n = f; }
+      if (n != null) { credits.textContent = (Math.round(n * 100) / 100) + ' credits'; credits.hidden = false; }
+      return n;
+    } catch (e) {
+      if (throwOnErr) throw e;
+      return null;
+    }
+  }
+
+  // ---------- boot ----------
+  function boot() {
+    document.documentElement.append(host);
+    renderThumbs();
+    updateGo();
+    // Resume edits that were still running when the page closed.
+    lsGet(LS.pending, []).filter((p) => Date.now() - p.created < 6 * 3600e3).reverse().forEach((p) => startJob(p, null));
+    const autoOpen = lsGet(LS.autoOpen, true) && !/^\/(api-keys|billing)/.test(location.pathname);
+    open(!!autoOpen);
+    if (!getKey()) setTimeout(() => { if (!root.hidden) showSettings('Welcome! One-time setup: paste a ZenCreator API key so this editor can run edits for you.'); }, 300);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

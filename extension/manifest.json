@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "ZenCreator Simple Editor",
+  "version": "1.0.0",
+  "description": "A clean, one-screen interface for ZenCreator's Image Editor: upload, describe, edit, compare, download, history.",
+  "content_scripts": [
+    {
+      "matches": ["https://zencreator.pro/*", "https://app.zencreator.pro/*"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://zencreator.pro/*", "https://app.zencreator.pro/*"],
+      "js": ["app.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}
