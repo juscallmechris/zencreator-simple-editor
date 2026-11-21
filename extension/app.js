@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -37,7 +37,26 @@
   const UNIVERSAL = 'Treat the uploaded photograph as a fixed, authoritative source image. Perform only the specifically requested photographic corrections.\n\nPreserve the exact original composition, crop, aspect ratio, framing, camera angle, perspective, subject identity, facial structure, body proportions, pose, clothing, object positions, background geometry, and relative scale.\n\nDo not regenerate, reinterpret, reposition, enlarge, reduce, replace, or invent any visual element.\n\nMake the smallest possible pixel-level changes necessary to achieve the requested improvement. Retain authentic photographic texture, natural imperfections, and the image\'s original visual character.\n\nAll regions unrelated to the requested correction must remain visually unchanged. The final result should align with the original image when overlaid.';
   const STRICT = 'Technical preservation: Preserve unchanged image regions as closely as possible to the original pixels. Maintain identical subject and object coordinates throughout the image. Do not redraw entire faces, bodies, backgrounds, or materials to perform a minor correction. Apply corrections only to the designated region, feathering transitions naturally into surrounding unedited pixels. The edited and original photographs should align without resizing, rotating, or repositioning. Do not automatically remove natural wear, texture, marks, or other authentic visual details.';
   const QUICK_ENHANCE = 'Professionally enhance this existing photograph using subtle, non-destructive retouching. Improve clarity, exposure, color balance, fine detail, and noise only where necessary.\n\nPreserve the exact original composition, subject, geometry, crop, perspective, textures, and visual character.\n\nDo not add, remove, reshape, reposition, or regenerate anything. Keep changes minimal, natural, and faithful to the source image.';
+  // Body & fitness: physique adjustments on the person's own photos. Uses its own preservation rules,
+  // because the general ones forbid any change to body proportions.
+  const BODY_UNIVERSAL = 'Treat the uploaded photograph as a fixed, authoritative source image of a real athlete. Perform only the requested physique adjustments and photographic corrections.\n\nPreserve the exact original composition, crop, aspect ratio, framing, camera angle, perspective, pose, limb positions, background, lighting direction, and object positions. Preserve the person\'s identity exactly: face, facial structure, hairline, facial hair, skin tone, tattoos, birthmarks, and other permanent identifying features.\n\nChange only the requested aspects of body composition and muscle definition, working with the person\'s existing anatomy and bone structure. Keep every result anatomically correct, realistic, and achievable for a natural athlete. Retain authentic skin texture, pores, body hair, and natural photographic character.\n\nAll regions unrelated to the requested adjustment must remain visually unchanged.';
+  const BODY_FINAL = 'FINAL CONSTRAINT:\nLeave the face, identity, skin tone, tattoos, hair, clothing, pose, background, and framing unchanged.\nDo not add muscles or features that are not present, change height or bone structure, or create an airbrushed, plastic, or CGI look. The result must look like an unedited photo of the same person.';
+  const BODY_STRICT = 'Technical preservation: Preserve unchanged image regions as closely as possible to the original pixels. Keep the subject\'s position, silhouette placement, and limb coordinates aligned with the original. Do not redraw the face, background, or clothing. Feather physique adjustments naturally into surrounding skin. The edited and original photographs should align without resizing, rotating, or repositioning.';
+  const BODY_COMBOS = [
+    ['Peak condition', ['F1', 'F2', 'F6'], 'Contest-ready look: sharper definition, leaner, healthy sheen'],
+    ['Off-season', ['F4'], 'Softer, fuller, natural off-season look'],
+  ];
   const PRESET_GROUPS = [
+    ['Body & fitness', [
+      ['F1', 'More definition', 'Increase the visible definition of the existing musculature (abdominals, obliques, chest, shoulders, arms, back and legs where visible) through realistic muscle separation, light and shadow along natural muscle contours. Do not add muscle groups or abdominal segments that are not already present.'],
+      ['F2', 'Leaner', 'Slightly reduce visible subcutaneous body fat, especially around the waist, lower abdomen and obliques, for a tighter, leaner midsection consistent with an athlete in peak condition. Keep the natural waist shape, hip structure, and realistic skin folds where the pose creates them.'],
+      ['F3', 'More muscle size', 'Slightly increase muscle fullness and size of the visible muscle groups (shoulders, chest, arms, back, quads) while keeping proportions balanced and realistic for a natural athlete. Do not change bone structure, height, joint size, or frame width.'],
+      ['F4', 'Softer / off-season', 'Soften muscle definition and slightly increase overall body fullness for a natural, healthy off-season physique. Reduce harsh muscle separation and vascularity while keeping an athletic shape and realistic anatomy.'],
+      ['F5', 'Pump & veins', 'Add a natural post-workout pump: slightly fuller, rounder muscle bellies in the arms, shoulders and chest, with subtle, anatomically correct vascularity on the forearms, biceps and shoulders. Avoid exaggerated or unrealistic veins.'],
+      ['F6', 'Skin sheen', 'Add a subtle, healthy skin sheen with soft highlights on muscle contours, like a light glow of sweat or oil. Keep real skin texture and pores; no plastic, waxy or airbrushed look.'],
+      ['F7', 'Sculpting light', 'Gently increase local contrast and shadow depth along existing muscle contours to emphasize shape, without changing the direction, color or position of the existing light sources.'],
+      ['F8', 'Even skin & tan', 'Even out blotchy or uneven skin tone across the body caused by lighting, and add a slight, natural, even tan consistent with the person\'s existing complexion. Do not change the underlying skin tone or ethnicity.'],
+    ]],
     ['Quality & detail', [
       ['A1', 'Image quality', 'Improve overall image clarity, reduce visible compression artifacts and digital noise, and recover fine details where possible. Apply conservative sharpening without creating artificial textures, altered facial features, or an overprocessed appearance.'],
       ['A2', 'Sharpen', 'Apply mild, edge-aware sharpening to existing details. Improve definition without introducing halos, exaggerated skin pores, or invented detail. Preserve natural depth of field.'],
@@ -77,6 +96,7 @@
     Strong: 'Significant correction without changing scene geometry.',
   };
   // Assembles the library's recommended prompt formula.
+  const isBody = (presets) => presets.some((id) => /^F/.test(id));
   function composePrompt({ text, presets, region, intensity, preserve, strict, quick }) {
     // A reused full prompt is sent as-is (no double wrapping).
     if (text && !presets.length && !quick && /EDIT REQUEST:/.test(text)) return text;
@@ -90,13 +110,14 @@
       if (presets.length || quick) parts.push('Editing intensity: ' + intensity.toUpperCase() + '. ' + INTENSITY[intensity]);
       return parts.filter(Boolean).join('\n\n');
     }
+    const body = isBody(presets);
     return [
-      UNIVERSAL,
+      body ? BODY_UNIVERSAL : UNIVERSAL,
       'EDIT REQUEST:\n' + req.join('\n\n'),
       'TARGET REGION:\n' + (region || 'Entire photo'),
       'EDITING INTENSITY:\n' + intensity.toUpperCase() + '. ' + INTENSITY[intensity],
-      strict ? STRICT : null,
-      'FINAL CONSTRAINT:\nLeave all unrelated regions visually unchanged.\nDo not alter the original composition, crop, framing, perspective, subject geometry, or identifying features.',
+      strict ? (body ? BODY_STRICT : STRICT) : null,
+      body ? BODY_FINAL : 'FINAL CONSTRAINT:\nLeave all unrelated regions visually unchanged.\nDo not alter the original composition, crop, framing, perspective, subject geometry, or identifying features.',
     ].filter(Boolean).join('\n\n');
   }
   // Approximate credits per image, from the published price examples. null = unknown.
@@ -470,6 +491,12 @@
   let quickOn = false;
   const presetCount = h('span', { class: 'muted' });
   const quickChip = h('button', { class: 'chip', text: '✨ Quick enhance', title: 'Everyday subtle enhancement', onclick: () => { quickOn = !quickOn; quickChip.classList.toggle('on', quickOn); presetsChanged(); } });
+  const chipById = new Map();
+  const comboChips = BODY_COMBOS.map(([lbl, ids, tip]) => h('button', { class: 'chip', text: '💪 ' + lbl, title: tip, onclick: () => {
+    const allOn = ids.every((id) => picked.has(id));
+    ids.forEach((id) => { if (allOn) picked.delete(id); else picked.add(id); chipById.get(id).classList.toggle('on', picked.has(id)); });
+    presetsChanged();
+  } }));
   const groupEls = PRESET_GROUPS.map(([name, ps]) => h('div', { class: 'pgroup' },
     h('div', { class: 'plabel', text: name }),
     h('div', { class: 'chips' }, ps.map(([id, lbl, txt]) => {
@@ -477,6 +504,7 @@
         if (picked.has(id)) picked.delete(id); else picked.add(id);
         b.classList.toggle('on', picked.has(id)); presetsChanged();
       } });
+      chipById.set(id, b);
       return b;
     }))));
   const region = h('input', { type: 'text', placeholder: 'Target area (optional) — e.g. "only the shirt", "the wall behind him"', oninput: () => updatePreview() });
@@ -490,16 +518,16 @@
   chkStrict.checked = settings.strict;
   const previewBox = h('div', { class: 'prompt' });
   const preview = h('details', null, h('summary', { text: 'See the full prompt that will be sent' }), previewBox);
-  const presetsPanel = h('details', { class: 'presets' },
+  const presetsPanel = h('details', { class: 'presets', open: true },
     h('summary', null, 'Presets ', presetCount),
     h('div', { class: 'wrap', style: 'gap:10px;margin-top:8px' },
-      h('div', { class: 'chips' }, quickChip),
+      h('div', { class: 'chips' }, quickChip, comboChips),
       groupEls,
       region,
       h('div', null, h('div', { class: 'plabel', text: 'Intensity' }), intensityRow),
       h('label', { class: 'row muted' }, chkPreserve, 'Keep everything else identical (preservation prompt)'),
       h('label', { class: 'row muted' }, chkStrict, 'Extra-strict: pixel-level preservation rules'),
-      h('div', { class: 'muted', text: 'Tip: turn off "Keep everything else identical" for edits that change the body, pose or scene.' })));
+      h('div', { class: 'muted', text: 'Body & fitness presets switch to physique-safe preservation rules automatically. For your own body edits in the prompt box, also tap a Body & fitness preset (or turn "Keep everything else identical" off).' })));
   function currentPrompt() {
     return composePrompt({
       text: prompt.value.trim(), presets: [...picked], region: region.value.trim(),
@@ -516,6 +544,7 @@
   function presetsChanged() {
     const n = picked.size + (quickOn ? 1 : 0);
     presetCount.textContent = n ? '· ' + n + ' selected' : '';
+    comboChips.forEach((c, i) => c.classList.toggle('on', BODY_COMBOS[i][1].every((id) => picked.has(id))));
     updateGo();
   }
   function clearPresets() {

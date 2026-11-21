@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 — 2026-11-21
+- Body & fitness presets: More definition, Leaner, More muscle size, Softer / off-season, Pump & veins, Skin sheen, Sculpting light, Even skin & tan.
+- One-tap combos: Peak condition (definition + leaner + sheen) and Off-season.
+- Physique-safe preservation rules used automatically with body presets (identity, face, pose, background locked; realistic natural-athlete anatomy).
+- Presets panel opens by default.
+
 ## 1.2.0 — 2026-11-20
 - Presets from the Photo Editing Prompt Library: Quick enhance + 20 presets (Quality, Color, Portrait, Cleanup, Finishing), multi-select.
 - Target area, intensity (Minimal/Subtle/Moderate/Strong), preservation prompt toggle, extra-strict rules; prompt built with the library formula.
