@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.0 — 2026-11-23
+- Full-screen zoom viewer for results (🔍 on the image or the Zoom button): pinch, scroll-wheel or double-tap to zoom up to 800%, drag to pan, +/− buttons, hold "before" to flip to the original at the same zoom, download from the viewer.
+
 ## 1.4.0 — 2026-11-23
 - Presets are now category tabs (Fitness, Clothing & color, Quality, Color & light, Portrait, Cleanup, Finishing) with a count badge per tab; picks from different tabs combine into one edit.
 - New Clothing & color presets: Clothing color, Outfit swap, Better fit, Hair color, Background color, Object color, each with its own short input.

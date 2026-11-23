@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -406,6 +406,15 @@
   .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none}
   .ba .line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
   .ba .lbl{position:absolute;top:8px;font-size:11px;font-weight:700;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:6px;pointer-events:none}
+  .zbtn{position:absolute;right:8px;bottom:8px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;padding:0}
+  .viewer{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column}
+  .zstage{position:relative;flex:1;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:grab}
+  .zimg{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none;will-change:transform;transform-origin:center center}
+  .zbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(rgba(0,0,0,.75),rgba(0,0,0,0))}
+  .zbar .btn{background:rgba(35,37,46,.85)}
+  .zbar .btn.on{background:#7c5cff;border-color:#7c5cff}
+  .zpct{font-size:13px;color:#ddd;font-variant-numeric:tabular-nums}
+  .zhint{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#ccc;pointer-events:none;text-shadow:0 1px 3px #000}
   .ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;padding:0;border:0}
   .outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
   .outs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
@@ -753,16 +762,18 @@
   // Before/after compare + actions for a set of outputs
   function resultView(outs, beforeUrl, promptText, beforeFull) {
     let cur = 0;
+    const zoomCur = () => openViewer(outs[cur].full || outs[cur].preview, beforeFull || beforeUrl, () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)));
     const wrap = h('div', { class: 'wrap', style: 'gap:10px' });
     const stage = h('div');
     const strip = outs.length > 1 ? h('div', { class: 'outs' }) : null;
     const render = () => {
       stage.textContent = '';
-      stage.append(compare(beforeUrl, outs[cur].full || outs[cur].preview));
+      stage.append(compare(beforeUrl, outs[cur].full || outs[cur].preview, zoomCur));
       if (strip) [...strip.children].forEach((im, i) => im.classList.toggle('on', i === cur));
     };
     if (strip) outs.forEach((o, i) => strip.append(h('img', { src: o.preview || o.full, alt: 'Result ' + (i + 1), onclick: () => { cur = i; render(); } })));
     const actions = h('div', { class: 'row' },
+      h('button', { class: 'btn', text: '🔍 Zoom', onclick: () => zoomCur() }),
       h('button', { class: 'btn', text: '⬇︎ Download', onclick: () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)) }),
       beforeUrl ? h('button', { class: 'btn', text: '⬇︎ Before / after', title: 'Download one image with the original and the edit side by side', onclick: async (e) => {
         const btn = e.currentTarget; const old = btn.textContent;
@@ -797,19 +808,95 @@
     prompt.focus();
   }
 
-  function compare(beforeUrl, afterUrl) {
+  function compare(beforeUrl, afterUrl, onZoom) {
     const box = h('div', { class: 'ba' });
     const after = h('img', { src: afterUrl, alt: 'After' });
     box.append(after);
-    if (!beforeUrl) return box;
+    const zbtn = onZoom ? h('button', { class: 'zbtn', 'aria-label': 'Zoom in', title: 'Zoom in', text: '🔍', onclick: (e) => { e.stopPropagation(); onZoom(); } }) : null;
+    if (!beforeUrl) { if (zbtn) { box.append(zbtn); after.style.cursor = 'zoom-in'; after.addEventListener('click', onZoom); } return box; }
     const before = h('img', { class: 'before', src: beforeUrl, alt: 'Before' });
     const line = h('div', { class: 'line' });
     const range = h('input', { type: 'range', min: 0, max: 100, value: 50, 'aria-label': 'Before / after' });
     const set = (v) => { before.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)'; line.style.left = v + '%'; };
     range.addEventListener('input', () => set(+range.value));
     set(50);
-    box.append(before, line, h('span', { class: 'lbl', style: 'left:8px', text: 'BEFORE' }), h('span', { class: 'lbl', style: 'right:8px', text: 'AFTER' }), range);
+    box.append(before, line, h('span', { class: 'lbl', style: 'left:8px', text: 'BEFORE' }), h('span', { class: 'lbl', style: 'right:8px', text: 'AFTER' }), range, zbtn);
     return box;
+  }
+
+  // ---------- Zoom viewer: pinch / wheel / double-tap zoom, drag to pan, hold to see the original ----------
+  function openViewer(afterSrc, beforeSrc, onDownload) {
+    const img = h('img', { class: 'zimg', src: afterSrc, alt: 'Result', draggable: 'false' });
+    const pct = h('span', { class: 'zpct', text: '100%' });
+    const hold = beforeSrc ? h('button', { class: 'btn sm', text: 'Hold: before' }) : null;
+    const close = () => { v.remove(); window.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const bar = h('div', { class: 'zbar' },
+      h('button', { class: 'btn sm', text: '✕ Close', onclick: close }),
+      pct,
+      h('div', { class: 'row', style: 'gap:6px' },
+        h('button', { class: 'btn sm', text: '−', 'aria-label': 'Zoom out', onclick: () => zoomAt(1 / 1.6) }),
+        h('button', { class: 'btn sm', text: '+', 'aria-label': 'Zoom in', onclick: () => zoomAt(1.6) }),
+        hold,
+        onDownload ? h('button', { class: 'btn sm', text: '⬇︎', 'aria-label': 'Download', onclick: onDownload }) : null));
+    const hint = h('div', { class: 'zhint', text: 'Pinch, scroll or double-tap to zoom · drag to move' + (beforeSrc ? ' · hold "before" to compare' : '') });
+    const stageEl = h('div', { class: 'zstage' }, img);
+    const v = h('div', { class: 'viewer' }, stageEl, bar, hint);
+    let s = 1, tx = 0, ty = 0;
+    const apply = () => {
+      const w = img.offsetWidth, hh = img.offsetHeight, W = stageEl.clientWidth, H = stageEl.clientHeight;
+      const mx = Math.max(0, (w * s - W) / 2), my = Math.max(0, (hh * s - H) / 2);
+      tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+      pct.textContent = Math.round(s * 100) + '%';
+    };
+    function zoomAt(f, cx, cy) {
+      const r = stageEl.getBoundingClientRect();
+      const px = (cx == null ? r.left + r.width / 2 : cx) - (r.left + r.width / 2);
+      const py = (cy == null ? r.top + r.height / 2 : cy) - (r.top + r.height / 2);
+      const ns = Math.min(8, Math.max(1, s * f));
+      tx = px - (px - tx) * (ns / s); ty = py - (py - ty) * (ns / s); s = ns;
+      if (s === 1) { tx = 0; ty = 0; }
+      apply();
+    }
+    const pts = new Map();
+    let last = null, lastTap = 0;
+    stageEl.addEventListener('pointerdown', (e) => {
+      stageEl.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      hint.hidden = true;
+      if (pts.size === 1) {
+        const now = Date.now();
+        if (now - lastTap < 300) { if (s > 1.05) { s = 1; tx = ty = 0; apply(); } else zoomAt(2.5, e.clientX, e.clientY); lastTap = 0; }
+        else lastTap = now;
+      }
+      last = null;
+    });
+    stageEl.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const prev = pts.get(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) { if (s > 1) { tx += e.clientX - prev.x; ty += e.clientY - prev.y; apply(); } return; }
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (last) { tx += mx - last.mx; ty += my - last.my; zoomAt(d / last.d, mx, my); }
+      last = { d, mx, my };
+    });
+    const up = (e) => { pts.delete(e.pointerId); last = null; };
+    stageEl.addEventListener('pointerup', up);
+    stageEl.addEventListener('pointercancel', up);
+    stageEl.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+    if (hold) {
+      const show = (on) => { img.src = on ? beforeSrc : afterSrc; hold.classList.toggle('on', on); };
+      hold.addEventListener('pointerdown', (e) => { e.preventDefault(); show(true); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => hold.addEventListener(ev, () => show(false)));
+      hold.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    // iOS Safari: stop its own page pinch-zoom inside the viewer.
+    ['gesturestart', 'gesturechange'].forEach((ev) => stageEl.addEventListener(ev, (e) => e.preventDefault()));
+    img.addEventListener('load', apply);
+    window.addEventListener('keydown', onKey, true);
+    root.append(v);
   }
 
   // ---------- History ----------
