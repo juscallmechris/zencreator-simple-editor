@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 — 2026-11-23
+- Presets are now category tabs (Fitness, Clothing & color, Quality, Color & light, Portrait, Cleanup, Finishing) with a count badge per tab; picks from different tabs combine into one edit.
+- New Clothing & color presets: Clothing color, Outfit swap, Better fit, Hair color, Background color, Object color, each with its own short input.
+- Preservation rules list exactly what is allowed to change for the selected presets.
+
 ## 1.3.0 — 2026-11-21
 - Body & fitness presets: More definition, Leaner, More muscle size, Softer / off-season, Pump & veins, Skin sheen, Sculpting light, Even skin & tan.
 - One-tap combos: Peak condition (definition + leaner + sheen) and Off-season.
