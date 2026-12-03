@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.5.0';
+  const VERSION = '1.6.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -33,112 +33,12 @@
     ['FLUX_KLEIN_NSFW', 'Flux Klein (trusted accounts)'],
   ];
   const RATIOS = ['auto', '1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '5:4', '21:9'];
-  // ---------- Photo Editing Prompt Library ----------
-  const UNIVERSAL = 'Treat the uploaded photograph as a fixed, authoritative source image. Perform only the specifically requested photographic corrections.\n\nPreserve the exact original composition, crop, aspect ratio, framing, camera angle, perspective, subject identity, facial structure, body proportions, pose, clothing, object positions, background geometry, and relative scale.\n\nDo not regenerate, reinterpret, reposition, enlarge, reduce, replace, or invent any visual element.\n\nMake the smallest possible pixel-level changes necessary to achieve the requested improvement. Retain authentic photographic texture, natural imperfections, and the image\'s original visual character.\n\nAll regions unrelated to the requested correction must remain visually unchanged. The final result should align with the original image when overlaid.';
-  const STRICT = 'Technical preservation: Preserve unchanged image regions as closely as possible to the original pixels. Maintain identical subject and object coordinates throughout the image. Do not redraw entire faces, bodies, backgrounds, or materials to perform a minor correction. Apply corrections only to the designated region, feathering transitions naturally into surrounding unedited pixels. The edited and original photographs should align without resizing, rotating, or repositioning. Do not automatically remove natural wear, texture, marks, or other authentic visual details.';
-  const QUICK_ENHANCE = 'Professionally enhance this existing photograph using subtle, non-destructive retouching. Improve clarity, exposure, color balance, fine detail, and noise only where necessary.\n\nPreserve the exact original composition, subject, geometry, crop, perspective, textures, and visual character.\n\nDo not add, remove, reshape, reposition, or regenerate anything. Keep changes minimal, natural, and faithful to the source image.';
-  // Body & fitness: physique adjustments on the person's own photos. Uses its own preservation rules,
-  // because the general ones forbid any change to body proportions.
-  const BODY_UNIVERSAL = 'Treat the uploaded photograph as a fixed, authoritative source image of a real athlete. Perform only the requested physique adjustments and photographic corrections.\n\nPreserve the exact original composition, crop, aspect ratio, framing, camera angle, perspective, pose, limb positions, background, lighting direction, and object positions. Preserve the person\'s identity exactly: face, facial structure, hairline, facial hair, skin tone, tattoos, birthmarks, and other permanent identifying features.\n\nChange only the requested aspects of body composition and muscle definition, working with the person\'s existing anatomy and bone structure. Keep every result anatomically correct, realistic, and achievable for a natural athlete. Retain authentic skin texture, pores, body hair, and natural photographic character.\n\nAll regions unrelated to the requested adjustment must remain visually unchanged.';
-  const bodyFinal = (freed) => {
-    const keep = ['the face', 'identity', 'skin tone', 'tattoos', 'hair', 'clothing', 'pose', 'background', 'framing']
-      .filter((k) => !freed.some((f) => f.startsWith(k.replace('the ', ''))));
-    return 'FINAL CONSTRAINT:\nLeave ' + keep.join(', ') + ' unchanged' + (freed.length ? ' (except the requested ' + freed.join(', ') + ' changes)' : '') + '.\nDo not add muscles or features that are not present, change height or bone structure, or create an airbrushed, plastic, or CGI look. The result must look like an unedited photo of the same person.';
-  };
-  const BODY_STRICT = 'Technical preservation: Preserve unchanged image regions as closely as possible to the original pixels. Keep the subject\'s position, silhouette placement, and limb coordinates aligned with the original. Do not redraw the face, background, or clothing. Feather physique adjustments naturally into surrounding skin. The edited and original photographs should align without resizing, rotating, or repositioning.';
-  const BODY_COMBOS = [
-    ['Peak condition', ['F1', 'F2', 'F6'], 'Contest-ready look: sharper definition, leaner, healthy sheen'],
-    ['Off-season', ['F4'], 'Softer, fuller, natural off-season look'],
+  const QUICK = [
+    ['Remove background', 'Remove the background, keep the subject exactly as is'],
+    ['Studio backdrop', 'Replace the background with a clean, plain studio backdrop'],
+    ['Relight', 'Relight the photo with soft, flattering golden-hour light'],
+    ['Fix & enhance', 'Enhance detail, fix skin and lighting, keep the person identical'],
   ];
-  const PRESET_GROUPS = [
-    ['Fitness', [
-      ['F1', 'More definition', 'Increase the visible definition of the existing musculature (abdominals, obliques, chest, shoulders, arms, back and legs where visible) through realistic muscle separation, light and shadow along natural muscle contours. Do not add muscle groups or abdominal segments that are not already present.'],
-      ['F2', 'Leaner', 'Slightly reduce visible subcutaneous body fat, especially around the waist, lower abdomen and obliques, for a tighter, leaner midsection consistent with an athlete in peak condition. Keep the natural waist shape, hip structure, and realistic skin folds where the pose creates them.'],
-      ['F3', 'More muscle size', 'Slightly increase muscle fullness and size of the visible muscle groups (shoulders, chest, arms, back, quads) while keeping proportions balanced and realistic for a natural athlete. Do not change bone structure, height, joint size, or frame width.'],
-      ['F4', 'Softer / off-season', 'Soften muscle definition and slightly increase overall body fullness for a natural, healthy off-season physique. Reduce harsh muscle separation and vascularity while keeping an athletic shape and realistic anatomy.'],
-      ['F5', 'Pump & veins', 'Add a natural post-workout pump: slightly fuller, rounder muscle bellies in the arms, shoulders and chest, with subtle, anatomically correct vascularity on the forearms, biceps and shoulders. Avoid exaggerated or unrealistic veins.'],
-      ['F6', 'Skin sheen', 'Add a subtle, healthy skin sheen with soft highlights on muscle contours, like a light glow of sweat or oil. Keep real skin texture and pores; no plastic, waxy or airbrushed look.'],
-      ['F7', 'Sculpting light', 'Gently increase local contrast and shadow depth along existing muscle contours to emphasize shape, without changing the direction, color or position of the existing light sources.'],
-      ['F8', 'Even skin & tan', 'Even out blotchy or uneven skin tone across the body caused by lighting, and add a slight, natural, even tan consistent with the person\'s existing complexion. Do not change the underlying skin tone or ethnicity.'],
-    ]],
-    ['Clothing & color', [
-      ['K1', 'Clothing color', 'Change the clothing color as follows: {value}. Keep each garment\'s exact shape, fit, fabric texture, folds, seams, stitching, logos and print placement; only the color changes. Keep realistic shading, highlights and lighting on the fabric.', { ask: 'What and to which color, e.g. "shorts to black, socks to white"', frees: ['clothing color'] }],
-      ['K2', 'Outfit swap', 'Replace the outfit with: {value}. Fit the new clothing naturally to the existing pose and body, with realistic fabric drape, folds, shadows and lighting that match the scene.', { ask: 'New outfit, e.g. "fitted black tank top and grey joggers"', frees: ['clothing'] }],
-      ['K3', 'Better fit', 'Make the existing clothing fit more cleanly and flatteringly, as if well tailored: smoother lines and less bunching or sagging, while keeping the same garments, colors, fabric and style.', { frees: ['clothing fit'] }],
-      ['K4', 'Hair color', 'Change the hair color to {value}, with natural root-to-tip variation, realistic highlights and the existing hairstyle, length and hairline unchanged.', { ask: 'Hair color, e.g. "jet black" or "dark brown with subtle highlights"', frees: ['hair color'] }],
-      ['K5', 'Background color', 'Change the color of the background (walls / backdrop) to {value}, keeping every object, surface texture, shadow and the lighting on the subject unchanged.', { ask: 'Background color, e.g. "warm light grey"', frees: ['background color'] }],
-      ['K6', 'Object color', 'Change the color of this object: {value}. Keep its exact shape, material, texture, reflections and position.', { ask: 'Object and color, e.g. "the towel to white"', frees: ['that object\'s color'] }],
-    ]],
-    ['Quality', [
-      ['A1', 'Image quality', 'Improve overall image clarity, reduce visible compression artifacts and digital noise, and recover fine details where possible. Apply conservative sharpening without creating artificial textures, altered facial features, or an overprocessed appearance.'],
-      ['A2', 'Sharpen', 'Apply mild, edge-aware sharpening to existing details. Improve definition without introducing halos, exaggerated skin pores, or invented detail. Preserve natural depth of field.'],
-      ['A3', 'Reduce noise', 'Reduce unwanted digital grain and chromatic noise, particularly in shadow areas. Maintain genuine skin texture, fabric weave, hair strands, and background detail.'],
-      ['A4', 'Fix exposure', 'Correct underexposed or overexposed areas using subtle tonal adjustments. Recover usable highlight and shadow detail without replacing the original lighting or changing the direction of illumination.'],
-    ]],
-    ['Color & light', [
-      ['B1', 'White balance', 'Neutralize unwanted color casts while maintaining the photograph\'s original atmosphere. Preserve realistic skin tones, white surfaces, and the established lighting environment.'],
-      ['B2', 'Natural color', 'Apply a restrained increase in vibrance and color separation. Avoid oversaturation, dramatic color grading, or changes to the inherent colors of objects.'],
-      ['B3', 'Contrast', 'Gently refine black points, midtone contrast, and highlight separation. Preserve shadow details and avoid crushed blacks or blown highlights.'],
-      ['B4', 'Shadows & highlights', 'Slightly lift dark areas and soften overly bright highlights while preserving existing light sources, shadow directions, and the natural dimensionality of the scene.'],
-    ]],
-    ['Portrait', [
-      ['C1', 'Skin retouch', 'Remove only temporary minor blemishes and distracting isolated marks. Preserve natural pores, wrinkles, skin pigmentation, facial contours, body hair, and permanent identifying features. Avoid smoothing or beautification.'],
-      ['C2', 'Even skin tone', 'Gently correct uneven color caused by lighting or camera processing without lightening or darkening the person\'s natural complexion. Keep authentic texture and local tonal variations.'],
-      ['C3', 'Hair & beard', 'Improve visibility and definition of existing hair strands and beard texture without modifying the hairstyle, hairline, density, beard shape, or adding new hair.'],
-      ['C4', 'Under-eyes', 'Slightly soften harsh under-eye shadows attributable to lighting. Preserve anatomical contours, authentic skin texture, and the person\'s recognizable appearance.'],
-    ]],
-    ['Cleanup', [
-      ['D1', 'Remove distraction', 'Remove only the specifically identified small distracting mark or object. Reconstruct the immediately surrounding texture realistically without altering nearby subjects, edges, or background structures.'],
-      ['D2', 'Dust & smudges', 'Clean visible dust, fingerprints, or minor smudges from the specified surface. Preserve natural material texture, lighting reflections, wear, and the object\'s existing shape.'],
-      ['D3', 'Fabric wrinkles', 'Reduce only the most distracting minor wrinkles in the specified garment. Preserve authentic fabric folds, seams, fit, drape, color, and the original body silhouette.'],
-      ['D4', 'Background cleanup', 'Remove minor distracting dust, isolated stains, and small marks in the background. Keep furniture, architecture, object arrangement, lighting, and background perspective exactly as photographed.'],
-    ]],
-    ['Finishing', [
-      ['E1', 'Editorial finish', 'Apply restrained professional photographic finishing: balanced tonal contrast, clean highlight roll-off, refined color separation, and natural microcontrast. No cinematic relighting, subject redesign, or artificial perfection.'],
-      ['E2', 'Texture recovery', 'Improve the visibility of existing surface textures in fabric, hair, skin, and materials through gentle local contrast. Do not generate new texture or exaggerate fine detail.'],
-      ['E3', 'Low-light cleanup', 'Reduce high-ISO noise and color speckling while preserving the original nighttime atmosphere, illuminated objects, genuine shadows, and existing light sources.'],
-      ['E4', 'Lens correction', 'Correct minor chromatic aberration and optical color fringing while retaining the existing crop, camera perspective, subject geometry, and original field of view.'],
-    ]],
-  ];
-  const PRESETS = new Map(PRESET_GROUPS.flatMap(([, ps]) => ps.map((p) => [p[0], p])));
-  const INTENSITY = {
-    Minimal: 'Barely perceptible correction; retain original appearance.',
-    Subtle: 'Gentle refinement, noticeable only on close inspection. Use the minimum correction necessary. Avoid exaggerated contrast, smoothing, sharpening, saturation, or changes to the scene\'s character.',
-    Moderate: 'Clearly improved but still natural and photographic.',
-    Strong: 'Significant correction without changing scene geometry.',
-  };
-  // Assembles the library's recommended prompt formula.
-  const isBody = (presets) => presets.some((id) => /^F/.test(id));
-  function composePrompt({ text, presets, region, intensity, preserve, strict, quick, params }) {
-    // A reused full prompt is sent as-is (no double wrapping).
-    if (text && !presets.length && !quick && /EDIT REQUEST:/.test(text)) return text;
-    const req = [];
-    if (quick) req.push(QUICK_ENHANCE);
-    const freed = [];
-    presets.forEach((id) => {
-      const p = PRESETS.get(id); if (!p) return;
-      const v = ((params && params[id]) || '').trim();
-      req.push(p[2].replace('{value}', v || 'as described in the request below'));
-      if (p[3] && p[3].frees) freed.push(...p[3].frees);
-    });
-    if (text) req.push(text);
-    if (!preserve) {
-      const parts = [req.join('\n\n')];
-      if (region) parts.push('Target region: ' + region + '.');
-      if (presets.length || quick) parts.push('Editing intensity: ' + intensity.toUpperCase() + '. ' + INTENSITY[intensity]);
-      return parts.filter(Boolean).join('\n\n');
-    }
-    const body = isBody(presets);
-    return [
-      body ? BODY_UNIVERSAL : UNIVERSAL,
-      freed.length ? 'ALLOWED CHANGES:\nAs an exception to the preservation rules above, these may change, but only as requested: ' + freed.join(', ') + '. Apply these requested changes fully and cleanly; the editing intensity below applies to the other adjustments.' : null,
-      'EDIT REQUEST:\n' + req.join('\n\n'),
-      'TARGET REGION:\n' + (region || 'Entire photo'),
-      'EDITING INTENSITY:\n' + intensity.toUpperCase() + '. ' + INTENSITY[intensity],
-      strict ? (body ? BODY_STRICT : STRICT) : null,
-      body ? bodyFinal(freed) : 'FINAL CONSTRAINT:\nLeave all unrelated regions visually unchanged.\nDo not alter the original composition, crop, framing, perspective, subject geometry, or identifying features.',
-    ].filter(Boolean).join('\n\n');
-  }
   // Approximate credits per image, from the published price examples. null = unknown.
   function costPerImage(model, tier) {
     const t = tier;
@@ -160,7 +60,7 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, intensity: 'Subtle', preserve: true, strict: false, cat: 0, v: 2 };
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2 };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
@@ -380,18 +280,6 @@
   label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#9a9caa;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chip{background:#1b1d25;border:1px solid #2c2f3a;color:#cfd0da;border-radius:999px;padding:6px 11px;font-size:13px}
-  .chip.on{background:#2a2150;border-color:#8b6cff;color:#fff}
-  .plabel{font-size:12px;color:#9a9caa;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px}
-  .presets{background:#14151b;border:1px solid #262833;border-radius:12px;padding:8px 12px}
-  .seg{display:flex;gap:4px;background:#0e0f13;border-radius:10px;padding:3px}
-  .segb{flex:1;border:0;background:none;color:#b5b7c4;border-radius:8px;padding:8px 4px;font-size:13px;font-weight:600}
-  .segb.on{background:#2a2150;color:#fff}
-  .cats{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;scrollbar-width:none}
-  .cats::-webkit-scrollbar{display:none}
-  .cat{flex:none;background:#0e0f13;border:1px solid #2c2f3a;color:#b5b7c4;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:650;white-space:nowrap}
-  .cat.on{background:#7c5cff;border-color:#7c5cff;color:#fff}
-  .cnt{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:#b14cff;color:#fff;font-size:11px;line-height:18px;text-align:center}
-  .cat.on .cnt{background:#fff;color:#7c5cff}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .muted{color:#8d8f9c;font-size:13px}
@@ -520,107 +408,7 @@
 
   const prompt = h('textarea', { placeholder: 'Describe the edit… e.g. "Change the dress to red silk, keep everything else the same"', oninput: () => updateGo() });
   prompt.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); go(); } });
-  // Presets panel
-  const picked = new Set();
-  let quickOn = false;
-  const presetCount = h('span', { class: 'muted' });
-  const quickChip = h('button', { class: 'chip', text: '✨ Quick enhance', title: 'Everyday subtle enhancement', onclick: () => { quickOn = !quickOn; quickChip.classList.toggle('on', quickOn); presetsChanged(); } });
-  const chipById = new Map();
-  const comboChips = BODY_COMBOS.map(([lbl, ids, tip]) => h('button', { class: 'chip', text: '💪 ' + lbl, title: tip, onclick: () => {
-    const allOn = ids.every((id) => picked.has(id));
-    ids.forEach((id) => { if (allOn) picked.delete(id); else picked.add(id); chipById.get(id).classList.toggle('on', picked.has(id)); });
-    presetsChanged();
-  } }));
-  const params = {};
-  const paramEls = new Map();
-  const groupEls = PRESET_GROUPS.map(([name, ps]) => {
-    const paramBox = h('div', { class: 'wrap', style: 'gap:8px' });
-    const el = h('div', { class: 'pgroup' },
-      h('div', { class: 'chips' },
-        name === 'Fitness' ? comboChips : null,
-        name === 'Quality' ? quickChip : null,
-        ps.map(([id, lbl, txt, meta]) => {
-          const b = h('button', { class: 'chip', text: lbl, title: txt.replace('{value}', '…'), onclick: () => {
-            if (picked.has(id)) picked.delete(id); else picked.add(id);
-            b.classList.toggle('on', picked.has(id));
-            const pe = paramEls.get(id);
-            if (pe) { pe.hidden = !picked.has(id); if (picked.has(id)) setTimeout(() => pe.querySelector('input').focus(), 0); }
-            presetsChanged();
-          } });
-          chipById.set(id, b);
-          if (meta && meta.ask) {
-            const inp = h('input', { type: 'text', placeholder: meta.ask, oninput: () => { params[id] = inp.value; updatePreview(); } });
-            const pe = h('label', { class: 'f', hidden: true }, lbl, inp);
-            paramEls.set(id, pe); paramBox.append(pe);
-          }
-          return b;
-        })),
-      paramBox);
-    return el;
-  });
-  const tabCounts = [];
-  const catTabs = h('div', { class: 'cats' }, PRESET_GROUPS.map(([name], i) => {
-    const cnt = h('span', { class: 'cnt', hidden: true });
-    tabCounts.push(cnt);
-    return h('button', { class: 'cat', 'data-i': i, onclick: () => showCat(i) }, name, cnt);
-  }));
-  function showCat(i) {
-    settings.cat = i; saveSettings();
-    groupEls.forEach((g, j) => { g.hidden = j !== i; });
-    [...catTabs.children].forEach((b, j) => b.classList.toggle('on', j === i));
-  }
-  const region = h('input', { type: 'text', placeholder: 'Target area (optional) — e.g. "only the shirt", "the wall behind him"', oninput: () => updatePreview() });
-  const intensityRow = h('div', { class: 'seg' }, Object.keys(INTENSITY).map((k) => h('button', { class: 'segb' + (settings.intensity === k ? ' on' : ''), 'data-k': k, text: k, onclick: () => {
-    settings.intensity = k; saveSettings();
-    [...intensityRow.children].forEach((x) => x.classList.toggle('on', x.dataset.k === k)); updatePreview();
-  } })));
-  const chkPreserve = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.preserve = chkPreserve.checked; saveSettings(); updatePreview(); } });
-  chkPreserve.checked = settings.preserve;
-  const chkStrict = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.strict = chkStrict.checked; saveSettings(); updatePreview(); } });
-  chkStrict.checked = settings.strict;
-  const previewBox = h('div', { class: 'prompt' });
-  const preview = h('details', null, h('summary', { text: 'See the full prompt that will be sent' }), previewBox);
-  const presetsPanel = h('details', { class: 'presets', open: true },
-    h('summary', null, 'Presets ', presetCount),
-    h('div', { class: 'wrap', style: 'gap:10px;margin-top:8px' },
-      catTabs,
-      groupEls,
-      region,
-      h('div', null, h('div', { class: 'plabel', text: 'Intensity' }), intensityRow),
-      h('label', { class: 'row muted' }, chkPreserve, 'Keep everything else identical (preservation prompt)'),
-      h('label', { class: 'row muted' }, chkStrict, 'Extra-strict: pixel-level preservation rules'),
-      h('div', { class: 'muted', text: 'Pick from any tabs: your selections combine into one edit. Fitness presets switch to physique-safe rules automatically; for your own body edits in the prompt box, also tap a Fitness preset.' })));
-  showCat(settings.cat >= 0 && settings.cat < PRESET_GROUPS.length ? settings.cat : 0);
-  function currentPrompt() {
-    return composePrompt({
-      text: prompt.value.trim(), presets: [...picked], region: region.value.trim(),
-      intensity: settings.intensity, preserve: settings.preserve, strict: settings.strict, quick: quickOn, params,
-    });
-  }
-  function shortTitle() {
-    const names = [quickOn ? 'Quick enhance' : null, ...[...picked].map((id) => PRESETS.get(id)[1])].filter(Boolean);
-    const t = prompt.value.trim();
-    return [names.join(' + '), t && !/EDIT REQUEST:/.test(t) ? t : (t ? 'Reused prompt' : '')].filter(Boolean).join(' · ');
-  }
-  const hasRequest = () => !!(prompt.value.trim() || picked.size || quickOn);
-  function updatePreview() { previewBox.textContent = hasRequest() ? currentPrompt() : 'Pick a preset or type an edit.'; }
-  function presetsChanged() {
-    const n = picked.size + (quickOn ? 1 : 0);
-    presetCount.textContent = n ? '· ' + n + ' selected' : '';
-    comboChips.forEach((c, i) => c.classList.toggle('on', BODY_COMBOS[i][1].every((id) => picked.has(id))));
-    PRESET_GROUPS.forEach(([name, ps], i) => {
-      const k = ps.filter((p) => picked.has(p[0])).length + (name === 'Quality' && quickOn ? 1 : 0);
-      tabCounts[i].textContent = k; tabCounts[i].hidden = !k;
-    });
-    updateGo();
-  }
-  function clearPresets() {
-    picked.clear(); quickOn = false;
-    paramEls.forEach((pe, id) => { pe.hidden = true; pe.querySelector('input').value = ''; delete params[id]; });
-    presetsPanel.querySelectorAll('.chip.on').forEach((c) => c.classList.remove('on'));
-    region.value = '';
-    presetsChanged();
-  }
+  const chips = h('div', { class: 'chips' }, QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => { prompt.value = text; updateGo(); prompt.focus(); } })));
 
   const selModel = h('select', { onchange: () => { settings.model = selModel.value; fillTiers(); saveSettings(); updateGo(); } },
     MODELS.map(([v, l]) => h('option', { value: v, text: l })),
@@ -655,7 +443,7 @@
   const editMsg = h('div', { hidden: true });
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
-  editView.append(fileInput, drop, h('div', null, prompt), presetsPanel, h('div', null, optSummary, opts), preview, goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', null, prompt), chips, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
 
   function estimate() {
     const per = costPerImage(settings.model, settings.tier);
@@ -666,19 +454,18 @@
   function updateGo() {
     const est = estimate();
     goBtn.textContent = busy ? 'Starting…' : 'Edit' + (est != null ? ' · ≈' + est + ' credit' + (est === 1 ? '' : 's') : '');
-    goBtn.disabled = busy || !inputs.length || !hasRequest();
-    updatePreview();
+    goBtn.disabled = busy || !inputs.length || !prompt.value.trim();
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === settings.model);
     optSummary.textContent = (m ? m[1] : settings.model) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
   }
   function showMsg(el, text, kind) { el.className = kind || 'err'; el.textContent = text; el.hidden = !text; }
 
   async function go() {
-    if (busy || !inputs.length || !hasRequest()) return;
+    if (busy || !inputs.length || !prompt.value.trim()) return;
     if (!getKey()) { showSettings('Add your API key to start editing.'); return; }
     busy = true; updateGo(); showMsg(editMsg, '');
     const snapshot = inputs.slice();
-    const text = currentPrompt();
+    const text = prompt.value.trim();
     try {
       const ids = [];
       for (const it of snapshot) ids.push(it.kind === 'asset' ? it.id : await uploadAsset(it.file));
@@ -699,7 +486,7 @@
       });
       const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
       if (!gid) throw new ApiError('Edit started, but no id came back. Check History in a minute.', 0);
-      const job = { id: gid, prompt: text, title: shortTitle(), model: settings.model, before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
+      const job = { id: gid, prompt: text, model: settings.model, before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
       const pend = lsGet(LS.pending, []);
       pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
       startJob(job, snapshot[0].url);
@@ -716,7 +503,7 @@
     const status = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Queued…');
     const body = h('div', { class: 'wrap', style: 'gap:10px' });
     const card = h('div', { class: 'job' },
-      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: job.title || job.prompt }), status),
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: job.prompt }), status),
       body);
     jobs.prepend(card);
     let tries = 0;
@@ -790,7 +577,7 @@
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', onclick: () => editFrom(outs[cur]) }) : null,
-      promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); clearPresets(); prompt.value = promptText; updateGo(); prompt.focus(); } }) : null);
+      promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = promptText; updateGo(); prompt.focus(); } }) : null);
     wrap.append(stage);
     if (strip) wrap.append(strip);
     wrap.append(actions);

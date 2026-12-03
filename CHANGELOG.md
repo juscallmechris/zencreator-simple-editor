@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 — 2026-12-03
+- Scaled back to the simple 1.1 screen: removed the Presets panel from 1.2–1.4 (prompt library presets, Body & fitness, Clothing & color tabs, intensity and preservation options). The four original quick chips are back.
+- Kept: full-screen zoom viewer (1.5) and the Before / after download (1.1).
+- The presets version stays in git history (v1.5.0, commit a70131b) if wanted later.
+
 ## 1.5.0 — 2026-11-23
 - Full-screen zoom viewer for results (🔍 on the image or the Zoom button): pinch, scroll-wheel or double-tap to zoom up to 800%, drag to pan, +/− buttons, hold "before" to flip to the original at the same zoom, download from the viewer.
 
