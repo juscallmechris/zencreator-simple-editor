@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 — 2026-12-08
+- Default prompt (on by default, one switch): Strict Edit Constraints, make the subject more muscular, and keep/carry over chest hair. Added after your own words.
+- Musculature presets: Muscle type (pick one: Subtle boost, Lean & shredded, Athletic, V-taper, Fitness model, Bodybuilder, Thick & strong) and optional Focus (Chest, Shoulders, Arms, Abs & core, Back & lats, Legs). Choices are remembered.
+- "See the full prompt that will be sent" preview. Edit works with an empty prompt box when the default prompt or a muscle preset is on.
+- Reuse prompt restores only your own words, so the default text is not doubled.
+
 ## 1.6.0 — 2026-12-03
 - Scaled back to the simple 1.1 screen: removed the Presets panel from 1.2–1.4 (prompt library presets, Body & fitness, Clothing & color tabs, intensity and preservation options). The four original quick chips are back.
 - Kept: full-screen zoom viewer (1.5) and the Before / after download (1.1).

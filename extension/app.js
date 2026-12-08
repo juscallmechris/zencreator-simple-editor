@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.6.0';
+  const VERSION = '1.7.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -39,6 +39,29 @@
     ['Relight', 'Relight the photo with soft, flattering golden-hour light'],
     ['Fix & enhance', 'Enhance detail, fix skin and lighting, keep the person identical'],
   ];
+  // ---------- default prompt + musculature presets ----------
+  const STRICT = [
+    'Strict Edit Constraints:',
+    '* Use the original image as the exact base reference.',
+    '* Preserve identical framing, composition, perspective, scale, and alignment.',
+    '* Do not crop, rotate, resize, distort, or shift the image.',
+    '* Keep the subject and all background elements in the exact same position.',
+    '* Maintain full compatibility with Photoshop Auto-Align Layers.',
+    '* At least 50% of the original image must remain completely unchanged and pixel-consistent.',
+  ].join('\n');
+  const MUSCLE_GENERIC = 'Make the subject more muscular in a natural, realistic way, consistent with a natural athlete.';
+  const CHEST_HAIR = "Chest hair: keep the subject's chest and body hair and carry it over onto the edited body, with the same pattern, density, color and direction, following the new muscle contours. If a reference photo is included, match the chest hair shown in it. Do not remove, thin out or shave the hair.";
+  const MUSCLE_TYPES = [
+    ['Subtle boost', 'Keep the same build and add a little more muscle tone and fullness overall, so the change looks like a few months of extra training.'],
+    ['Lean & shredded', 'Lean and shredded: lower body fat with sharp muscle separation and clearly visible abs and obliques, without making the muscles much bigger.'],
+    ['Athletic', 'Athletic: a balanced, functional athlete build with moderate size, good proportions and natural definition throughout.'],
+    ['V-taper', 'Classic V-taper: broader, rounder shoulders and wider lats tapering to a narrow, tight waist.'],
+    ['Fitness model', 'Fitness model: full but lean muscles, rounded delts, a defined chest and visible abs, like a men\'s physique competitor on show day.'],
+    ['Bodybuilder', 'Bodybuilder: noticeably bigger, fuller muscles overall, with thick chest, arms, shoulders and legs, while staying anatomically realistic.'],
+    ['Thick & strong', 'Thick and strong: a dense, powerful build with thick traps, chest and arms, and less emphasis on visible abs.'],
+  ];
+  const MUSCLE_FOCUS = ['Chest', 'Shoulders', 'Arms', 'Abs & core', 'Back & lats', 'Legs'];
+
   // Approximate credits per image, from the published price examples. null = unknown.
   function costPerImage(model, tier) {
     const t = tier;
@@ -60,7 +83,7 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2 };
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [] };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
@@ -280,6 +303,7 @@
   label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#9a9caa;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chip{background:#1b1d25;border:1px solid #2c2f3a;color:#cfd0da;border-radius:999px;padding:6px 11px;font-size:13px}
+  .chip.on{background:#3b2f6b;border-color:#7c6cf0;color:#fff}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .muted{color:#8d8f9c;font-size:13px}
@@ -410,6 +434,43 @@
   prompt.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); go(); } });
   const chips = h('div', { class: 'chips' }, QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => { prompt.value = text; updateGo(); prompt.focus(); } })));
 
+  // Default prompt switch + musculature presets
+  const chkStrict = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.strict = chkStrict.checked; saveSettings(); updateGo(); } });
+  chkStrict.checked = settings.strict !== false;
+  const typeChips = h('div', { class: 'chips' });
+  const focusChips = h('div', { class: 'chips' });
+  function renderMuscle() {
+    typeChips.textContent = ''; focusChips.textContent = '';
+    MUSCLE_TYPES.forEach(([lbl]) => typeChips.append(h('button', { class: 'chip' + (settings.muscleType === lbl ? ' on' : ''), text: lbl, onclick: () => {
+      settings.muscleType = settings.muscleType === lbl ? '' : lbl; saveSettings(); renderMuscle(); updateGo();
+    } })));
+    MUSCLE_FOCUS.forEach((lbl) => focusChips.append(h('button', { class: 'chip' + (settings.muscleFocus.includes(lbl) ? ' on' : ''), text: lbl, onclick: () => {
+      const f = settings.muscleFocus; const i = f.indexOf(lbl); if (i >= 0) f.splice(i, 1); else f.push(lbl);
+      saveSettings(); renderMuscle(); updateGo();
+    } })));
+  }
+  if (!Array.isArray(settings.muscleFocus)) settings.muscleFocus = [];
+  renderMuscle();
+  const fullPrompt = h('div', { class: 'prompt', style: 'margin-top:8px' });
+  const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
+    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Default prompt' }), h('span', { class: 'muted', text: ' · strict constraints, more muscular, keep chest hair' }))),
+    h('div', { class: 'muted', text: 'Muscle type (pick one, optional)' }), typeChips,
+    h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
+    h('details', null, h('summary', { text: 'See the full prompt that will be sent' }), fullPrompt));
+  function extraPrompt() {
+    const parts = [];
+    const t = MUSCLE_TYPES.find((x) => x[0] === settings.muscleType);
+    const focus = settings.muscleFocus.length ? ' Focus the change on: ' + settings.muscleFocus.join(', ').toLowerCase() + '.' : '';
+    if (t || focus) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + focus);
+    else if (settings.strict) parts.push('Muscle edit: ' + MUSCLE_GENERIC);
+    if (parts.length) parts.push(CHEST_HAIR);
+    if (settings.strict) parts.push(STRICT);
+    return parts.join('\n\n');
+  }
+  const buildPrompt = () => [prompt.value.trim(), extraPrompt()].filter(Boolean).join('\n\n');
+  // Strip the added blocks when reusing a past prompt, so they are not doubled.
+  const userPart = (t) => { const m = /\n*(Muscle edit:|Strict Edit Constraints:)/.exec(t || ''); return m ? t.slice(0, m.index).trim() : (t || ''); };
+
   const selModel = h('select', { onchange: () => { settings.model = selModel.value; fillTiers(); saveSettings(); updateGo(); } },
     MODELS.map(([v, l]) => h('option', { value: v, text: l })),
     h('optgroup', { label: 'Trusted accounts only' }, TRUSTED_MODELS.map(([v, l]) => h('option', { value: v, text: l }))));
@@ -443,7 +504,7 @@
   const editMsg = h('div', { hidden: true });
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
-  editView.append(fileInput, drop, h('div', null, prompt), chips, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', null, prompt), chips, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
 
   function estimate() {
     const per = costPerImage(settings.model, settings.tier);
@@ -454,18 +515,19 @@
   function updateGo() {
     const est = estimate();
     goBtn.textContent = busy ? 'Starting…' : 'Edit' + (est != null ? ' · ≈' + est + ' credit' + (est === 1 ? '' : 's') : '');
-    goBtn.disabled = busy || !inputs.length || !prompt.value.trim();
+    goBtn.disabled = busy || !inputs.length || !buildPrompt();
+    fullPrompt.textContent = buildPrompt() || '(nothing yet)';
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === settings.model);
     optSummary.textContent = (m ? m[1] : settings.model) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
   }
   function showMsg(el, text, kind) { el.className = kind || 'err'; el.textContent = text; el.hidden = !text; }
 
   async function go() {
-    if (busy || !inputs.length || !prompt.value.trim()) return;
+    if (busy || !inputs.length || !buildPrompt()) return;
     if (!getKey()) { showSettings('Add your API key to start editing.'); return; }
     busy = true; updateGo(); showMsg(editMsg, '');
     const snapshot = inputs.slice();
-    const text = prompt.value.trim();
+    const text = buildPrompt();
     try {
       const ids = [];
       for (const it of snapshot) ids.push(it.kind === 'asset' ? it.id : await uploadAsset(it.file));
@@ -577,7 +639,7 @@
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', onclick: () => editFrom(outs[cur]) }) : null,
-      promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = promptText; updateGo(); prompt.focus(); } }) : null);
+      promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = userPart(promptText); updateGo(); prompt.focus(); } }) : null);
     wrap.append(stage);
     if (strip) wrap.append(strip);
     wrap.append(actions);
