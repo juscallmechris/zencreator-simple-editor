@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.7.0';
+  const VERSION = '1.8.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -40,15 +40,23 @@
     ['Fix & enhance', 'Enhance detail, fix skin and lighting, keep the person identical'],
   ];
   // ---------- default prompt + musculature presets ----------
+  const BASE_INTRO = [
+    'Treat the uploaded photograph as a fixed, authoritative source image. Perform only the specifically requested edits listed under EDIT REQUEST.',
+    'Preserve the exact original composition, crop, aspect ratio, framing, camera angle, perspective, subject identity, facial structure, body proportions, pose, clothing, object positions, background geometry, and relative scale, except for the requested body changes.',
+    'Do not regenerate, reinterpret, reposition, enlarge, reduce, replace, or invent any visual element beyond the requested edit.',
+    'Make the smallest possible pixel-level changes necessary to achieve the requested result. Retain authentic photographic texture, natural imperfections, and the image\'s original visual character.',
+    'All regions unrelated to the requested edit must remain visually unchanged. The final result should align with the original image when overlaid.',
+  ].join('\n\n');
+  const INTENSITY = 'EDITING INTENSITY:\nSUBTLE. Gentle refinement, noticeable only on close inspection. Use the minimum correction necessary. Avoid exaggerated contrast, smoothing, sharpening, saturation, or changes to the scene\'s character. (This applies to photographic corrections. A requested muscle change should be clearly visible, at the level its description asks for, while staying realistic.)';
   const STRICT = [
-    'Strict Edit Constraints:',
+    'STRICT EDIT CONSTRAINTS:',
     '* Use the original image as the exact base reference.',
-    '* Preserve identical framing, composition, perspective, scale, and alignment.',
     '* Do not crop, rotate, resize, distort, or shift the image.',
     '* Keep the subject and all background elements in the exact same position.',
     '* Maintain full compatibility with Photoshop Auto-Align Layers.',
     '* At least 50% of the original image must remain completely unchanged and pixel-consistent.',
   ].join('\n');
+  const FINAL = 'FINAL CONSTRAINT:\nLeave all unrelated regions visually unchanged.\nDo not alter the original composition, crop, framing, perspective, subject geometry (other than the requested muscle changes), or identifying features.';
   const MUSCLE_GENERIC = 'Make the subject more muscular in a natural, realistic way, consistent with a natural athlete.';
   const CHEST_HAIR = "Chest hair: keep the subject's chest and body hair and carry it over onto the edited body, with the same pattern, density, color and direction, following the new muscle contours. If a reference photo is included, match the chest hair shown in it. Do not remove, thin out or shave the hair.";
   const MUSCLE_TYPES = [
@@ -453,23 +461,33 @@
   renderMuscle();
   const fullPrompt = h('div', { class: 'prompt', style: 'margin-top:8px' });
   const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
-    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Default prompt' }), h('span', { class: 'muted', text: ' · strict constraints, more muscular, keep chest hair' }))),
+    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Default prompt' }), h('span', { class: 'muted', text: ' · strict photo rules, more muscular, keep chest hair' }))),
     h('div', { class: 'muted', text: 'Muscle type (pick one, optional)' }), typeChips,
     h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
     h('details', null, h('summary', { text: 'See the full prompt that will be sent' }), fullPrompt));
-  function extraPrompt() {
+  function muscleLines() {
     const parts = [];
     const t = MUSCLE_TYPES.find((x) => x[0] === settings.muscleType);
     const focus = settings.muscleFocus.length ? ' Focus the change on: ' + settings.muscleFocus.join(', ').toLowerCase() + '.' : '';
     if (t || focus) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + focus);
     else if (settings.strict) parts.push('Muscle edit: ' + MUSCLE_GENERIC);
     if (parts.length) parts.push(CHEST_HAIR);
-    if (settings.strict) parts.push(STRICT);
-    return parts.join('\n\n');
+    return parts;
   }
-  const buildPrompt = () => [prompt.value.trim(), extraPrompt()].filter(Boolean).join('\n\n');
-  // Strip the added blocks when reusing a past prompt, so they are not doubled.
-  const userPart = (t) => { const m = /\n*(Muscle edit:|Strict Edit Constraints:)/.exec(t || ''); return m ? t.slice(0, m.index).trim() : (t || ''); };
+  function buildPrompt() {
+    const req = [prompt.value.trim(), ...muscleLines()].filter(Boolean);
+    if (!settings.strict) return req.join('\n\n');
+    const region = settings.muscleFocus.length ? 'Entire photo (muscle changes focused on: ' + settings.muscleFocus.join(', ').toLowerCase() + ')' : 'Entire photo';
+    return [BASE_INTRO, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, INTENSITY, STRICT, FINAL].join('\n\n');
+  }
+  // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
+  const userPart = (t) => {
+    t = t || '';
+    const i = t.indexOf('EDIT REQUEST:\n');
+    if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
+    const m = /\n*(Muscle edit:|Chest hair:|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
+    return (m ? t.slice(0, m.index) : t).trim();
+  };
 
   const selModel = h('select', { onchange: () => { settings.model = selModel.value; fillTiers(); saveSettings(); updateGo(); } },
     MODELS.map(([v, l]) => h('option', { value: v, text: l })),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 — 2026-12-08
+- Default prompt now combines the source-image template (fixed source, preserve composition, smallest changes, EDIT REQUEST / TARGET REGION / EDITING INTENSITY / FINAL CONSTRAINT) with the Strict Edit Constraints, without duplicate rules.
+- Your typed words, the muscle edit and the chest hair rule go in the EDIT REQUEST section. Focus picks fill TARGET REGION.
+- Body-proportion and "smallest change" rules make an exception for the requested muscle change, so they do not cancel it.
+
 ## 1.7.0 — 2026-12-08
 - Default prompt (on by default, one switch): Strict Edit Constraints, make the subject more muscular, and keep/carry over chest hair. Added after your own words.
 - Musculature presets: Muscle type (pick one: Subtle boost, Lean & shredded, Athletic, V-taper, Fitness model, Bodybuilder, Thick & strong) and optional Focus (Chest, Shoulders, Arms, Abs & core, Back & lats, Legs). Choices are remembered.
