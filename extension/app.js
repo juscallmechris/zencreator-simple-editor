@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.9.0';
+  const VERSION = '1.10.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -43,12 +43,13 @@
   // ---------- default prompt + musculature presets ----------
   const BASE_INTRO = [
     'Treat the uploaded photograph as a fixed, authoritative source image. Perform only the specifically requested edits listed under EDIT REQUEST.',
-    'Preserve the exact original composition, crop, aspect ratio, framing, camera angle, perspective, subject identity, facial structure, body proportions, pose, clothing, object positions, background geometry, and relative scale, except for the requested body changes.',
+    'Preserve the exact original composition, crop, aspect ratio, framing, camera angle, perspective, subject identity, facial structure, body proportions, pose, clothing, object positions, background geometry, and relative scale{EXCEPT}.',
     'Do not regenerate, reinterpret, reposition, enlarge, reduce, replace, or invent any visual element beyond the requested edit.',
     'Make the smallest possible pixel-level changes necessary to achieve the requested result. Retain authentic photographic texture, natural imperfections, and the image\'s original visual character.',
     'All regions unrelated to the requested edit must remain visually unchanged. The final result should align with the original image when overlaid.',
   ].join('\n\n');
-  const INTENSITY = 'EDITING INTENSITY:\nSUBTLE. Gentle refinement, noticeable only on close inspection. Use the minimum correction necessary. Avoid exaggerated contrast, smoothing, sharpening, saturation, or changes to the scene\'s character. (This applies to photographic corrections. A requested muscle change should be clearly visible, at the level its description asks for, while staying realistic.)';
+  const INTENSITY = 'EDITING INTENSITY:\nSUBTLE. Gentle refinement, noticeable only on close inspection. Use the minimum correction necessary. Avoid exaggerated contrast, smoothing, sharpening, saturation, or changes to the scene\'s character.';
+  const INTENSITY_MUSCLE = ' (This applies to photographic corrections. A requested muscle change should be clearly visible, at the level its description asks for, while staying realistic.)';
   const STRICT = [
     'STRICT EDIT CONSTRAINTS:',
     '* Use the original image as the exact base reference.',
@@ -57,9 +58,13 @@
     '* Maintain full compatibility with Photoshop Auto-Align Layers.',
     '* At least 50% of the original image must remain completely unchanged and pixel-consistent.',
   ].join('\n');
-  const FINAL = 'FINAL CONSTRAINT:\nLeave all unrelated regions visually unchanged.\nDo not alter the original composition, crop, framing, perspective, subject geometry (other than the requested muscle changes), or identifying features.';
-  const MUSCLE_GENERIC = 'Make the subject more muscular in a natural, realistic way, consistent with a natural athlete.';
-  const CHEST_HAIR = "Chest hair: keep the subject's chest and body hair and carry it over onto the edited body, with the same pattern, density, color and direction, following the new muscle contours. If a reference photo is included, match the chest hair shown in it. Do not remove, thin out or shave the hair.";
+  const FINAL = 'FINAL CONSTRAINT:\nLeave all unrelated regions visually unchanged.\nDo not alter the original composition, crop, framing, perspective, subject geometry{EXCEPT}, or identifying features.';
+  const KEEP_BODY = "Body: keep the subject's current build exactly as it is. Do not make the subject more muscular, leaner or bigger, and do not change body shape or body fat.";
+  // Chest hair choice: off = say nothing, keep = keep the existing hair, more = add more hair.
+  const CHEST_HAIR_OPTS = [['off', 'Leave out'], ['keep', 'Keep as is'], ['more', 'Add more']];
+  const CHEST_HAIR_KEEP = "Chest hair: keep the subject's chest and body hair, with the same pattern, density, color and direction. If a reference photo is included, match the chest hair shown in it. Do not remove, thin out or shave the hair.";
+  const CHEST_HAIR_KEEP_MUSCLE = "Chest hair: keep the subject's chest and body hair and carry it over onto the edited body, with the same pattern, density, color and direction, following the new muscle contours. If a reference photo is included, match the chest hair shown in it. Do not remove, thin out or shave the hair.";
+  const CHEST_HAIR_MORE = "Chest hair: add more chest hair. Make it noticeably fuller and denser than now, natural and realistic, matching the subject's existing hair color, texture and growth direction and following the contours of the chest. If a reference photo is included, match the chest hair shown in it. Keep the skin texture and lighting natural.";
   const MUSCLE_TYPES = [
     ['Subtle boost', 'Keep the same build and add a little more muscle tone and fullness overall, so the change looks like a few months of extra training.'],
     ['Lean & shredded', 'Lean and shredded: lower body fat with sharp muscle separation and clearly visible abs and obliques, without making the muscles much bigger.'],
@@ -92,7 +97,7 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [] };
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep' };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
@@ -459,34 +464,64 @@
     } })));
   }
   if (!Array.isArray(settings.muscleFocus)) settings.muscleFocus = [];
+  if (!CHEST_HAIR_OPTS.some((o) => o[0] === settings.chestHair)) settings.chestHair = 'keep';
   renderMuscle();
-  const fullPrompt = h('div', { class: 'prompt', style: 'margin-top:8px' });
+  const hairChips = h('div', { class: 'chips' });
+  function renderHair() {
+    hairChips.textContent = '';
+    CHEST_HAIR_OPTS.forEach(([v, lbl]) => hairChips.append(h('button', { class: 'chip' + (settings.chestHair === v ? ' on' : ''), text: lbl, onclick: () => {
+      settings.chestHair = v; saveSettings(); renderHair(); updateGo();
+    } })));
+  }
+  renderHair();
+
+  // The full prompt can be edited by hand. Once edited, that text is sent as is until you undo it.
+  let customFull = null;
+  const fullPrompt = h('textarea', { style: 'margin-top:8px;min-height:220px;font-size:14px', spellcheck: 'false', oninput: () => { customFull = fullPrompt.value; updateGo(); } });
+  const customNote = h('div', { class: 'ok', hidden: true },
+    'You edited the full prompt, so it is sent exactly as written and the choices above are ignored. ',
+    h('button', { class: 'btn sm', text: 'Undo my changes', onclick: () => { customFull = null; updateGo(); } }));
+  const promptDetails = h('details', null, h('summary', { text: 'See or edit the full prompt that will be sent' }), customNote, fullPrompt);
   const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
-    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Default prompt' }), h('span', { class: 'muted', text: ' · strict photo rules, more muscular, keep chest hair' }))),
-    h('div', { class: 'muted', text: 'Muscle type (pick one, optional)' }), typeChips,
+    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Default prompt' }), h('span', { class: 'muted', text: ' · strict photo rules, body stays the same unless you pick a muscle option' }))),
+    h('div', { class: 'muted', text: 'Muscle type (optional, makes the subject more muscular)' }), typeChips,
     h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
-    h('details', null, h('summary', { text: 'See the full prompt that will be sent' }), fullPrompt));
+    h('div', { class: 'muted', text: 'Chest hair' }), hairChips,
+    promptDetails);
+  const hasMuscle = () => !!(MUSCLE_TYPES.find((x) => x[0] === settings.muscleType) || settings.muscleFocus.length);
   function muscleLines() {
     const parts = [];
     const t = MUSCLE_TYPES.find((x) => x[0] === settings.muscleType);
     const focus = settings.muscleFocus.length ? ' Focus the change on: ' + settings.muscleFocus.join(', ').toLowerCase() + '.' : '';
-    if (t || focus) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + focus);
-    else if (settings.strict) parts.push('Muscle edit: ' + MUSCLE_GENERIC);
-    if (parts.length) parts.push(CHEST_HAIR);
+    const muscle = hasMuscle();
+    if (muscle) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + focus);
+    if (settings.chestHair === 'more') parts.push(CHEST_HAIR_MORE);
+    else if (settings.chestHair === 'keep' && (muscle || settings.strict)) parts.push(muscle ? CHEST_HAIR_KEEP_MUSCLE : CHEST_HAIR_KEEP);
+    if (!muscle && settings.strict) parts.push(KEEP_BODY);
     return parts;
   }
-  function buildPrompt() {
-    const req = [prompt.value.trim(), ...muscleLines()].filter(Boolean);
+  function builtPrompt() {
+    const typed = prompt.value.trim();
+    const lines = muscleLines();
+    const req = [typed, ...lines].filter(Boolean);
     if (!settings.strict) return req.join('\n\n');
-    const region = settings.muscleFocus.length ? 'Entire photo (muscle changes focused on: ' + settings.muscleFocus.join(', ').toLowerCase() + ')' : 'Entire photo';
-    return [BASE_INTRO, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, INTENSITY, STRICT, FINAL].join('\n\n');
+    // Only the rules are there: nothing was asked for yet.
+    if (!typed && !hasMuscle() && settings.chestHair !== 'more') return '';
+    const muscle = hasMuscle();
+    let region = 'Entire photo';
+    if (settings.muscleFocus.length) region = 'Entire photo (muscle changes focused on: ' + settings.muscleFocus.join(', ').toLowerCase() + ')';
+    else if (!typed && !muscle && settings.chestHair === 'more') region = 'Chest (chest hair only)';
+    const intro = BASE_INTRO.replace('{EXCEPT}', muscle ? ', except for the requested muscle changes' : '');
+    const final = FINAL.replace('{EXCEPT}', muscle ? ' (other than the requested muscle changes)' : '');
+    return [intro, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, INTENSITY + (muscle ? INTENSITY_MUSCLE : ''), STRICT, final].join('\n\n');
   }
+  const buildPrompt = () => (customFull != null ? customFull.trim() : builtPrompt());
   // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
   const userPart = (t) => {
     t = t || '';
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
-    const m = /\n*(Muscle edit:|Chest hair:|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
+    const m = /\n*(Muscle edit:|Chest hair:|Body: keep|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
     return (m ? t.slice(0, m.index) : t).trim();
   };
 
@@ -536,7 +571,8 @@
     const est = estimate();
     goBtn.textContent = busy ? 'Starting…' : 'Edit' + (est != null ? ' · ≈' + est + ' credit' + (est === 1 ? '' : 's') : '');
     goBtn.disabled = busy || !inputs.length || !buildPrompt();
-    fullPrompt.textContent = buildPrompt() || '(nothing yet)';
+    if (customFull == null) { fullPrompt.value = builtPrompt(); fullPrompt.placeholder = '(nothing yet: type an edit or pick an option)'; }
+    customNote.hidden = customFull == null;
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === settings.model);
     optSummary.textContent = (m ? m[1] : settings.model) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
     clearBtn.hidden = !inputs.length && !prompt.value.trim();
@@ -549,11 +585,12 @@
   let draftReady = false;
   function saveDraft() {
     if (!draftReady) return;
-    lsSet(LS.draft, { prompt: prompt.value, assets: inputs.filter((it) => it.kind === 'asset').map((it) => it.id) });
+    lsSet(LS.draft, { prompt: prompt.value, full: customFull, assets: inputs.filter((it) => it.kind === 'asset').map((it) => it.id) });
   }
   function restoreDraft() {
     const d = lsGet(LS.draft, null);
     if (d && typeof d.prompt === 'string' && !prompt.value) prompt.value = d.prompt;
+    if (d && typeof d.full === 'string') customFull = d.full;
     const ids = (d && Array.isArray(d.assets) ? d.assets : []).filter((id) => typeof id === 'string' && UUID.test(id));
     if (ids.length && !inputs.length) {
       ids.forEach((id) => {
@@ -568,6 +605,7 @@
     inputs.forEach((it) => { if (it.kind === 'file') URL.revokeObjectURL(it.url); });
     inputs = [];
     prompt.value = '';
+    customFull = null;
     renderThumbs();
     prompt.focus();
   }

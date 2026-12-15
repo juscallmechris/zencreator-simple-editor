@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 — 2026-12-15
+- The default prompt no longer makes the subject more muscular on its own. A muscle edit is added only when you pick a Muscle type or Focus. Without one, the prompt says to keep the current build exactly as it is.
+- New Chest hair choice: Leave out, Keep as is (default) or Add more. "Add more" works on its own, with no muscle change, and targets the chest.
+- Prompt wording follows what you asked for: the "except for muscle changes" exceptions and the muscle intensity note only appear when a muscle edit is picked.
+- You can edit the full prompt before sending ("See or edit the full prompt"). Your edited text is sent exactly as written until you press "Undo my changes", and it is kept with your photo and prompt.
+
 ## 1.9.0 — 2026-12-15
 - The editor keeps your last photo and prompt, like the normal ZenCreator site: after an edit they stay in place, so you can tweak the prompt and press Edit again on the same photo.
 - They also come back after a page reload or when Safari reopens the tab. A new photo is uploaded once, on its first edit; later tweaks reuse it instead of uploading again.
