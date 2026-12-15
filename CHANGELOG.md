@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 — 2026-12-15
+- The editor keeps your last photo and prompt, like the normal ZenCreator site: after an edit they stay in place, so you can tweak the prompt and press Edit again on the same photo.
+- They also come back after a page reload or when Safari reopens the tab. A new photo is uploaded once, on its first edit; later tweaks reuse it instead of uploading again.
+- Your last finished edit is shown again under the Edit button after a reload.
+- "Edit this result" now keeps your prompt, so you can keep tweaking from the new result.
+- New "Start over" button clears the photo and prompt.
+
 ## 1.8.0 — 2026-12-08
 - Default prompt now combines the source-image template (fixed source, preserve composition, smallest changes, EDIT REQUEST / TARGET REGION / EDITING INTENSITY / FINAL CONSTRAINT) with the Strict Edit Constraints, without duplicate rules.
 - Your typed words, the muscle edit and the chest hair rule go in the EDIT REQUEST section. Focus picks fill TARGET REGION.

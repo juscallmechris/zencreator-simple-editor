@@ -4,10 +4,11 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.8.0';
+  const VERSION = '1.9.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
+    draft: 'zcse.draft', last: 'zcse.lastResult',
   };
   const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
 
@@ -522,7 +523,8 @@
   const editMsg = h('div', { hidden: true });
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
-  editView.append(fileInput, drop, h('div', null, prompt), chips, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
+  const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo and prompt from the editor', onclick: () => clearEditor() });
+  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
 
   function estimate() {
     const per = costPerImage(settings.model, settings.tier);
@@ -537,6 +539,37 @@
     fullPrompt.textContent = buildPrompt() || '(nothing yet)';
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === settings.model);
     optSummary.textContent = (m ? m[1] : settings.model) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
+    clearBtn.hidden = !inputs.length && !prompt.value.trim();
+    saveDraft();
+  }
+
+  // ---------- keep the last photo + prompt in the editor (like the normal site) ----------
+  // Photos are kept by their ZenCreator asset id (a new photo gets one the first time you press Edit),
+  // so they come back after a reload without uploading again.
+  let draftReady = false;
+  function saveDraft() {
+    if (!draftReady) return;
+    lsSet(LS.draft, { prompt: prompt.value, assets: inputs.filter((it) => it.kind === 'asset').map((it) => it.id) });
+  }
+  function restoreDraft() {
+    const d = lsGet(LS.draft, null);
+    if (d && typeof d.prompt === 'string' && !prompt.value) prompt.value = d.prompt;
+    const ids = (d && Array.isArray(d.assets) ? d.assets : []).filter((id) => typeof id === 'string' && UUID.test(id));
+    if (ids.length && !inputs.length) {
+      ids.forEach((id) => {
+        const it = { kind: 'asset', id, url: null };
+        inputs.push(it);
+        assetUrls(id).then((u) => { it.url = u.preview || u.full || null; renderThumbs(); }).catch(() => {});
+      });
+    }
+    draftReady = true;
+  }
+  function clearEditor() {
+    inputs.forEach((it) => { if (it.kind === 'file') URL.revokeObjectURL(it.url); });
+    inputs = [];
+    prompt.value = '';
+    renderThumbs();
+    prompt.focus();
   }
   function showMsg(el, text, kind) { el.className = kind || 'err'; el.textContent = text; el.hidden = !text; }
 
@@ -548,7 +581,14 @@
     const text = buildPrompt();
     try {
       const ids = [];
-      for (const it of snapshot) ids.push(it.kind === 'asset' ? it.id : await uploadAsset(it.file));
+      for (const it of snapshot) {
+        if (it.kind === 'asset') { ids.push(it.id); continue; }
+        const id = await uploadAsset(it.file);
+        ids.push(id);
+        // Keep the photo in the editor as an uploaded asset: the next tweak reuses it and it survives a reload.
+        it.kind = 'asset'; it.id = id; delete it.file;
+      }
+      saveDraft();
       const input = {
         image_assets: ids,
         prompt: text,
@@ -615,6 +655,7 @@
           beforeFull = bu.full || null;
         }
         body.append(resultView(good, before, job.prompt, beforeFull));
+        lsSet(LS.last, { job, outs: good.map((o) => ({ id: o.id, url: o.full || o.preview })), at: Date.now() });
         refreshBalance();
       } catch (e) {
         if (tries < 60 && (e.status === 429 || e.status >= 500 || e.status === 0)) { setTimeout(tick, 10000); return; }
@@ -656,7 +697,7 @@
         btn.textContent = old;
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
-      outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', onclick: () => editFrom(outs[cur]) }) : null,
+      outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', title: 'Use this result as the photo, keeping the prompt so you can tweak it', onclick: () => editFrom(outs[cur], promptText) }) : null,
       promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = userPart(promptText); updateGo(); prompt.focus(); } }) : null);
     wrap.append(stage);
     if (strip) wrap.append(strip);
@@ -664,15 +705,39 @@
     render();
     return wrap;
   }
-  function editFrom(o) {
+  function editFrom(o, promptText) {
     closeSheet();
     setTab('edit');
     inputs.forEach((it) => { if (it.kind === 'file') URL.revokeObjectURL(it.url); });
     inputs = [];
     addAsset(o.id, o.preview || o.full);
-    prompt.value = '';
+    if (promptText) prompt.value = userPart(promptText);
     updateGo();
     prompt.focus();
+    main.scrollTop = 0;
+  }
+
+  // After a reload, show the last finished edit again under the Edit button.
+  async function restoreLast() {
+    const l = lsGet(LS.last, null);
+    if (!l || !l.job || !Array.isArray(l.outs) || !l.outs.length) return;
+    if (lsGet(LS.pending, []).some((p) => p.id === l.job.id)) return;
+    const status = h('div', { class: 'muted', text: 'Last edit · ' + fmtDate(l.at) });
+    const body = h('div', { class: 'wrap', style: 'gap:10px' });
+    const card = h('div', { class: 'job' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: userPart(l.job.prompt) || 'Edit' }), status),
+      body);
+    jobs.append(card);
+    try {
+      const outs = (await Promise.all(l.outs.map((o) => resolveOutput(o).catch(() => null)))).filter((o) => o && (o.full || o.preview));
+      if (!outs.length) { card.remove(); return; }
+      let before = null, beforeFull = null;
+      if (l.job.before && l.job.before.asset) {
+        const bu = await assetUrls(l.job.before.asset).catch(() => ({}));
+        before = bu.preview || null; beforeFull = bu.full || null;
+      }
+      body.append(resultView(outs, before, l.job.prompt, beforeFull));
+    } catch (e) { card.remove(); }
   }
 
   function compare(beforeUrl, afterUrl, onZoom) {
@@ -890,8 +955,10 @@
   // ---------- boot ----------
   function boot() {
     document.documentElement.append(host);
+    restoreDraft();
     renderThumbs();
     updateGo();
+    restoreLast();
     // Resume edits that were still running when the page closed.
     lsGet(LS.pending, []).filter((p) => Date.now() - p.created < 6 * 3600e3).reverse().forEach((p) => startJob(p, null));
     const autoOpen = lsGet(LS.autoOpen, true) && !/^\/(api-keys|billing)/.test(location.pathname);
