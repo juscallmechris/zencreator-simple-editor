@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.10.0';
+  const VERSION = '1.10.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',

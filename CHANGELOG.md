@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.10.1
+- Automatic updates on iPhone: the userscript now has update links to this repo, so the Userscripts app (or Tampermonkey) picks up each new version without saving the file again.
+
 ## 1.10.0
 - Default prompt keeps the body as it is unless you pick a muscle option.
 - Chest hair choice: Leave out, Keep as is, or Add more.

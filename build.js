@@ -6,6 +6,9 @@ const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'ut
 const hook = fs.readFileSync(path.join(ext, 'hook.js'), 'utf8');
 const app = fs.readFileSync(path.join(ext, 'app.js'), 'utf8');
 
+// iPhone apps (Userscripts, Tampermonkey) check these links for a higher @version and update on their own.
+const RAW = 'https://raw.githubusercontent.com/juscallmechris/zencreator-simple-editor/main/dist';
+
 const header = `// ==UserScript==
 // @name         ZenCreator Simple Editor
 // @version      ${manifest.version}
@@ -15,6 +18,8 @@ const header = `// ==UserScript==
 // @run-at       document-start
 // @inject-into  content
 // @grant        none
+// @updateURL    ${RAW}/zencreator-simple-editor.meta.js
+// @downloadURL  ${RAW}/zencreator-simple-editor.user.js
 // ==/UserScript==
 `;
 
@@ -37,4 +42,6 @@ const body = `
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 const out = path.join(__dirname, 'dist', 'zencreator-simple-editor.user.js');
 fs.writeFileSync(out, header + body);
+// Header-only copy that the update check downloads (small, so checks are quick).
+fs.writeFileSync(path.join(__dirname, 'dist', 'zencreator-simple-editor.meta.js'), header);
 console.log('wrote', out, fs.statSync(out).size, 'bytes');
