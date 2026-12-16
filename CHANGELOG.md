@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+- The photo and prompt stay in the editor after a reload, like the normal site (photos are kept by their ZenCreator asset id).
+- Start over button clears the photo and prompt.
+- ↻ Edit this result: use a result as the new photo, keeping the prompt so you can tweak it.
+
 ## 1.8.0 — 2026-12-08
 - Default prompt now combines the source-image template (fixed source, preserve composition, smallest changes, EDIT REQUEST / TARGET REGION / EDITING INTENSITY / FINAL CONSTRAINT) with the Strict Edit Constraints, without duplicate rules.
 - Your typed words, the muscle edit and the chest hair rule go in the EDIT REQUEST section. Focus picks fill TARGET REGION.
