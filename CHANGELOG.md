@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0
+- Default prompt keeps the body as it is unless you pick a muscle option.
+- Chest hair choice: Leave out, Keep as is, or Add more.
+- The full prompt preview can now be edited by hand, with Undo my changes.
+
 ## 1.9.0
 - The photo and prompt stay in the editor after a reload, like the normal site (photos are kept by their ZenCreator asset id).
 - Start over button clears the photo and prompt.
