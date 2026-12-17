@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.11.0';
+  const VERSION = '1.12.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -34,8 +34,10 @@
     ['FLUX_KLEIN_NSFW', 'Flux Klein (trusted accounts)'],
   ];
   const RATIOS = ['auto', '1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '5:4', '21:9'];
+  // Background removal makes the background transparent by default, using ZenCreator's Background remover model.
+  const BG_TEXT = 'Remove the background completely and make it fully transparent (transparent PNG with an alpha channel). Keep the subject exactly as is, with clean, precise edges, including hair.';
   const QUICK = [
-    ['Remove background', 'Remove the background, keep the subject exactly as is'],
+    ['Remove background', BG_TEXT],
     ['Studio backdrop', 'Replace the background with a clean, plain studio backdrop'],
     ['Relight', 'Relight the photo with soft, flattering golden-hour light'],
     ['Fix & enhance', 'Enhance detail, fix skin and lighting, keep the person identical'],
@@ -330,7 +332,7 @@
   .job{background:#14151b;border:1px solid #262833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:#b14cff;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
-  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#000;user-select:none;touch-action:pan-y}
+  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px;user-select:none;touch-action:pan-y}
   .ba img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
   .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none}
   .ba .line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
@@ -521,8 +523,13 @@
     if (!muscle && settings.strict) parts.push(KEEP_BODY);
     return parts;
   }
+  // Background removal: the Remove background chip, or the Background remover model picked in Options.
+  const BG_SHORT = /^(please )?(remove|delete|erase|cut out|take out)( the)? (background|bg)[.!]?$/i;
+  const bgMode = () => { const t = prompt.value.trim(); return settings.model === 'BACKGROUND_REMOVER' || t === BG_TEXT || BG_SHORT.test(t); };
+  const effModel = () => (bgMode() ? 'BACKGROUND_REMOVER' : settings.model);
   function builtPrompt() {
     const typed = prompt.value.trim();
+    if (bgMode()) return !typed || BG_SHORT.test(typed) ? BG_TEXT : typed;
     if (settings.style === 'gloss') return GLOSS_PROMPT + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     const lines = muscleLines();
     const req = [typed, ...lines].filter(Boolean);
@@ -585,7 +592,7 @@
   editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
 
   function estimate() {
-    const per = costPerImage(settings.model, settings.tier);
+    const per = costPerImage(effModel(), settings.tier);
     if (per == null) return null;
     const n = settings.count * (settings.batch ? Math.max(1, inputs.length) : 1);
     return per * n;
@@ -596,8 +603,8 @@
     goBtn.disabled = busy || !inputs.length || !buildPrompt();
     if (customFull == null) { fullPrompt.value = builtPrompt(); fullPrompt.placeholder = '(nothing yet: type an edit or pick an option)'; }
     customNote.hidden = customFull == null;
-    const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === settings.model);
-    optSummary.textContent = (m ? m[1] : settings.model) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
+    const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === effModel());
+    optSummary.textContent = (bgMode() && settings.model !== 'BACKGROUND_REMOVER' ? 'Remove background → transparent · ' : '') + (m ? m[1] : effModel()) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
     clearBtn.hidden = !inputs.length && !prompt.value.trim();
     saveDraft();
   }
@@ -653,7 +660,7 @@
       const input = {
         image_assets: ids,
         prompt: text,
-        model: settings.model,
+        model: effModel(),
         tier: settings.tier,
         number_of_images: settings.count,
       };
@@ -667,7 +674,7 @@
       });
       const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
       if (!gid) throw new ApiError('Edit started, but no id came back. Check History in a minute.', 0);
-      const job = { id: gid, prompt: text, model: settings.model, before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
+      const job = { id: gid, prompt: text, model: effModel(), before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
       const pend = lsGet(LS.pending, []);
       pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
       startJob(job, snapshot[0].url);

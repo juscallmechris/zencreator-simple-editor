@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0 — 2026-12-17
+- **Background removal makes the background transparent by default.** The Remove background chip (or typing just "remove background") now uses ZenCreator's Background remover model and asks for a transparent PNG with clean edges, whatever model is picked in Options. The Options line shows "Remove background → transparent" while this is on.
+- Results now sit on a checkerboard, so transparent areas are easy to see.
+
 ## 1.11.0 — 2026-12-17
 - New **Prompt** choice above the options: **Default (muscle)** or **Plastic gloss**. Plastic gloss sends the full "Master Plastic-Gloss Style Transfer" prompt (liquid-glass, wet-look, high-gloss finish that keeps the photo, person and pose as they are). The muscle and chest hair options hide while it's picked. Anything typed in the box is added as an ADDITIONAL REQUEST. The choice is remembered.
 
