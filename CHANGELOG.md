@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0 — 2026-12-17
+- **Prompt styles are optional.** The choice is now **Muscle** or **Plastic gloss**, and neither is picked by default: with none picked, only what you type is sent, so you can start from scratch. Tap a style to use it and tap it again to go back to none. The strict photo rules, muscle and chest hair options show only while Muscle is picked.
+- Styles live in one list (`STYLES` in app.js: id, label, note, full prompt text), so new custom styles can be added without other changes.
+
 ## 1.12.2 — 2026-12-17
 - **Fix:** background removal failed with "Model BACKGROUND_REMOVER runs only through operation remove_background". ZenCreator's public API doesn't allow that model outside its own app, so background removal now uses **Seedream 5.5 with transparent_background** (≈2 credits at 1K), with a prompt that describes the subject alone, as ZenCreator requires for a transparent PNG. Background remover is removed from the model list.
 - A prompt over ZenCreator's 5,000-character limit is caught before sending (Plastic gloss uses about 4,500 of them).

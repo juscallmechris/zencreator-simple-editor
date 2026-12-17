@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.12.2';
+  const VERSION = '1.13.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -104,8 +104,15 @@
   const getKey = () => lsGet(LS.key, '') || '';
   // Second prompt style, separate from the default (muscle) prompt: the full Plastic-Gloss style transfer.
   const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nTransform the uploaded photograph into an ultra-hyperreal luxury editorial image with intense, plastic-like reflectivity. Match the reference image's liquid-glass, lacquered, wet-look, CGI-polished finish. This is style transfer, not scene generation.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, environment, architecture, background geometry, and all object positions.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Prioritize Photoshop Auto-Align compatibility and target at least 50% unchanged, pixel-consistent content wherever technically feasible. Generative editing cannot guarantee exact pixel alignment; verify with pixel-based comparison when available. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form.\n\nSKIN & BODY — IF PRESENT\n\nCreate intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nOBJECTS & ENVIRONMENT — IF PRESENT\n\nExtend coherent plastic-gloss rendering to suitable surrounding surfaces. Give furniture a polished lacquer-like sheen; architectural panels controlled enamel-like reflections; metals brilliant chrome-like highlights; decorative items luxury product-photography sparkle; wood, stone, and glass heightened but recognizable reflections. Preserve their underlying textures, forms, locations, and construction. Do not add new objects or scenery.\n\nLIGHTING & HDR\n\nIntensify existing light direction as if photographed with powerful commercial studio strobes. Add sharp, concentrated specular points, luminous edge reflections, controlled highlight bloom, deep dense blacks, textured shadows, and strongly separated midtones. Make illuminated surfaces appear dimensional and sculpted. Avoid blown highlights, muddy blacks, halos, flatness, and displaced shadows.\n\nCOLOR & DETAIL\n\nUse rich, vivid yet recognizable original colors, refined saturation, warm luminous skin highlights, clean near-white reflections, dramatic HDR tonal separation, and crisp micro-contrast. Resolve visible pores, hairs, material texture, edges, and metallic detail. Avoid artificial sharpening artifacts, noisy texture, waxy blur, or indiscriminate smoothing.\n\nJEWELRY — ONLY IF PRESENT\n\nEnhance existing metal shine, gemstone facets, diamond-like brilliance, and tiny controlled sparkle glints. Preserve original shapes and positions. Never invent accessories or stones.\n\nINTENSITY TARGETS\n\nPlastic-gloss 10/10; specular reflectivity 10/10; wet-look luminosity 10/10; cinematic contrast 9/10; micro-detail 9/10; color richness 9/10; CGI polish 10/10.\n\nUNIVERSAL APPLICABILITY\n\nIgnore instructions that do not apply to the submitted image. Do not introduce people, muscles, jewelry, architecture, objects, or materials not already present. Preserve original content, form, and geometry. Keep the background intact unless explicitly instructed otherwise.\n\nFINAL RESULT\n\nDeliver an intensely reflective, liquid-glass, CGI-polished luxury editorial photograph with vivid color, bold contrast, brilliant specular highlights, realistic details, and cohesive full-scene gloss. Preserve the original image's identity, composition, and contents. Enhance the finish; never reinvent the scene.";
-  const STYLES = [['default', 'Default (muscle)'], ['gloss', 'Plastic gloss']];
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: 'default' };
+  // Prompt styles. None is picked by default: what you type is sent as is. Tap a style to use it, tap it again
+  // to go back to none. To add a style later, add an entry with id, label, note and text (the full prompt);
+  // whatever is typed in the box is added after it as an ADDITIONAL REQUEST.
+  const STYLES = [
+    { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
+    { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
+  ];
+  const styleOf = (id) => STYLES.find((x) => x.id === id) || null;
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '' };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
@@ -491,18 +498,20 @@
   }
   renderHair();
 
-  // Prompt style: Default (muscle) or Plastic gloss. Plastic gloss hides the muscle and chest hair options.
-  if (!STYLES.some((o) => o[0] === settings.style)) settings.style = 'default';
+  // Prompt style: none (start from scratch), Muscle, Plastic gloss, or any style added to STYLES later.
+  // The muscle and chest hair options show only while Muscle is picked.
+  if (settings.style === 'default') settings.style = ''; // older versions always used the muscle prompt
+  if (settings.style && !styleOf(settings.style)) settings.style = '';
   const styleChips = h('div', { class: 'chips' });
-  const glossNote = h('div', { class: 'muted', text: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.' });
+  const styleNote = h('div', { class: 'muted' });
   function renderStyle() {
     styleChips.textContent = '';
-    STYLES.forEach(([v, lbl]) => styleChips.append(h('button', { class: 'chip' + (settings.style === v ? ' on' : ''), text: lbl, onclick: () => {
-      settings.style = v; saveSettings(); renderStyle(); updateGo();
+    STYLES.forEach((st) => styleChips.append(h('button', { class: 'chip' + (settings.style === st.id ? ' on' : ''), text: st.label, onclick: () => {
+      settings.style = settings.style === st.id ? '' : st.id; saveSettings(); renderStyle(); updateGo();
     } })));
-    const gloss = settings.style === 'gloss';
-    defaultBits.forEach((n) => { n.hidden = gloss; });
-    glossNote.hidden = !gloss;
+    const st = styleOf(settings.style);
+    defaultBits.forEach((n) => { n.hidden = settings.style !== 'muscle'; });
+    styleNote.textContent = st ? st.note + ' Tap it again for none.' : 'None picked: only what you type is sent, nothing added. Pick a style to build on.';
   }
 
   // The full prompt can be edited by hand. Once edited, that text is sent as is until you undo it.
@@ -513,12 +522,12 @@
     h('button', { class: 'btn sm', text: 'Undo my changes', onclick: () => { customFull = null; updateGo(); } }));
   const promptDetails = h('details', null, h('summary', { text: 'See or edit the full prompt that will be sent' }), customNote, fullPrompt);
   const defaultBits = [
-    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Default prompt' }), h('span', { class: 'muted', text: ' · strict photo rules, body stays the same unless you pick a muscle option' }))),
+    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Strict photo rules' }), h('span', { class: 'muted', text: ' · body stays the same unless you pick a muscle option' }))),
     h('div', { class: 'muted', text: 'Muscle type (optional, makes the subject more muscular)' }), typeChips,
     h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
     h('div', { class: 'muted', text: 'Chest hair' }), hairChips];
   const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
-    h('div', { class: 'muted', text: 'Prompt' }), styleChips, glossNote,
+    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote,
     ...defaultBits,
     promptDetails);
   renderStyle();
@@ -542,7 +551,9 @@
   function builtPrompt() {
     const typed = prompt.value.trim();
     if (bgMode()) return BG_TEXT;
-    if (settings.style === 'gloss') return GLOSS_PROMPT + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
+    if (!settings.style) return typed;
+    const st = styleOf(settings.style);
+    if (st && st.text) return st.text + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     const lines = muscleLines();
     const req = [typed, ...lines].filter(Boolean);
     if (!settings.strict) return req.join('\n\n');
@@ -560,7 +571,7 @@
   // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
   const userPart = (t) => {
     t = t || '';
-    if (t.startsWith('MASTER PLASTIC-GLOSS')) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
+    if (STYLES.some((st) => st.text && t.startsWith(st.text.slice(0, 40)))) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
     const m = /\n*(Muscle edit:|Chest hair:|Body: keep|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
@@ -621,7 +632,7 @@
     const bg = bgMode();
     chipBtns.forEach((b, i) => b.classList.toggle('on', QUICK[i][1] === BG_TEXT && bg));
     bgNote.hidden = !bg;
-    bgNote.textContent = 'Background removal is on: Seedream 5.5 cuts out the subject on a transparent background, and the prompt choices below (' + (settings.style === 'gloss' ? 'Plastic gloss' : 'Default') + ') are not used for this edit. Tap Remove background again to turn it off.';
+    bgNote.textContent = 'Background removal is on: Seedream 5.5 cuts out the subject on a transparent background, and ' + (styleOf(settings.style) ? 'the ' + styleOf(settings.style).label + ' prompt style is' : 'nothing else is') + ' used for this edit. Tap Remove background again to turn it off.';
     muscleBox.style.opacity = bg ? '0.45' : '';
     saveDraft();
   }
