@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.12.0';
+  const VERSION = '1.12.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -451,7 +451,14 @@
 
   const prompt = h('textarea', { placeholder: 'Describe the edit… e.g. "Change the dress to red silk, keep everything else the same"', oninput: () => updateGo() });
   prompt.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); go(); } });
-  const chips = h('div', { class: 'chips' }, QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => { prompt.value = text; updateGo(); prompt.focus(); } })));
+  // Quick chips fill the box. Remove background stays highlighted while it's on; tap it again to turn it off.
+  const chipBtns = QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => {
+    if (text === BG_TEXT && bgMode() && settings.model !== 'BACKGROUND_REMOVER') prompt.value = '';
+    else prompt.value = text;
+    updateGo(); prompt.focus();
+  } }));
+  const chips = h('div', { class: 'chips' }, chipBtns);
+  const bgNote = h('div', { class: 'ok', hidden: true });
 
   // Default prompt switch + musculature presets
   const chkStrict = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.strict = chkStrict.checked; saveSettings(); updateGo(); } });
@@ -589,7 +596,7 @@
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
   const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo and prompt from the editor', onclick: () => clearEditor() });
-  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
 
   function estimate() {
     const per = costPerImage(effModel(), settings.tier);
@@ -606,6 +613,13 @@
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === effModel());
     optSummary.textContent = (bgMode() && settings.model !== 'BACKGROUND_REMOVER' ? 'Remove background → transparent · ' : '') + (m ? m[1] : effModel()) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
     clearBtn.hidden = !inputs.length && !prompt.value.trim();
+    const bg = bgMode();
+    chipBtns.forEach((b, i) => b.classList.toggle('on', QUICK[i][1] === BG_TEXT && bg));
+    bgNote.hidden = !bg;
+    bgNote.textContent = settings.model === 'BACKGROUND_REMOVER'
+      ? 'Background removal is on (Background remover model picked in Options): the result has a transparent background. The prompt choices below are not used.'
+      : 'Background removal is on: the result has a transparent background, and the prompt choices below (' + (settings.style === 'gloss' ? 'Plastic gloss' : 'Default') + ') are not used for this edit. Tap Remove background again to turn it off.';
+    muscleBox.style.opacity = bg ? '0.45' : '';
     saveDraft();
   }
 

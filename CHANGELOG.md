@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.12.1 — 2026-12-17
+- The Remove background chip now stays highlighted while background removal is on, and a green note says so (and that Plastic gloss / Default prompt choices aren't used for that edit). Tap the chip again to turn it off. The prompt choices dim while it's on.
+
 ## 1.12.0 — 2026-12-17
 - **Background removal makes the background transparent by default.** The Remove background chip (or typing just "remove background") now uses ZenCreator's Background remover model and asks for a transparent PNG with clean edges, whatever model is picked in Options. The Options line shows "Remove background → transparent" while this is on.
 - Results now sit on a checkerboard, so transparent areas are easy to see.
