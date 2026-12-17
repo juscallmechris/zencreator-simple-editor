@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0 — 2026-12-17
+- New **Prompt** choice above the options: **Default (muscle)** or **Plastic gloss**. Plastic gloss sends the full "Master Plastic-Gloss Style Transfer" prompt (liquid-glass, wet-look, high-gloss finish that keeps the photo, person and pose as they are). The muscle and chest hair options hide while it's picked. Anything typed in the box is added as an ADDITIONAL REQUEST. The choice is remembered.
+
+## 1.10.0 / 1.9.0 — 2026-12 (made outside this repository; synced from the mini PC)
+- Chest hair choices (Leave out, Keep as is, Add more); body stays the same unless a muscle option is picked.
+- The full prompt can be edited by hand before sending; Undo goes back to the built prompt.
+- The last photo and prompt stay in the editor after a reload; Start over clears them.
+
 ## 1.8.0 — 2026-12-08
 - Default prompt now combines the source-image template (fixed source, preserve composition, smallest changes, EDIT REQUEST / TARGET REGION / EDITING INTENSITY / FINAL CONSTRAINT) with the Strict Edit Constraints, without duplicate rules.
 - Your typed words, the muscle edit and the chest hair rule go in the EDIT REQUEST section. Focus picks fill TARGET REGION.
