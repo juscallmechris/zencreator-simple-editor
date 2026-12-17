@@ -1,17 +1,30 @@
 # Changelog
 
-## 1.10.1
+## 1.13.1 — 2026-12-17
 - Automatic updates on iPhone: the userscript now has update links to this repo, so the Userscripts app (or Tampermonkey) picks up each new version without saving the file again.
 
-## 1.10.0
-- Default prompt keeps the body as it is unless you pick a muscle option.
-- Chest hair choice: Leave out, Keep as is, or Add more.
-- The full prompt preview can now be edited by hand, with Undo my changes.
+## 1.13.0 — 2026-12-17
+- **Prompt styles are optional.** The choice is now **Muscle** or **Plastic gloss**, and neither is picked by default: with none picked, only what you type is sent, so you can start from scratch. Tap a style to use it and tap it again to go back to none. The strict photo rules, muscle and chest hair options show only while Muscle is picked.
+- Styles live in one list (`STYLES` in app.js: id, label, note, full prompt text), so new custom styles can be added without other changes.
 
-## 1.9.0
-- The photo and prompt stay in the editor after a reload, like the normal site (photos are kept by their ZenCreator asset id).
-- Start over button clears the photo and prompt.
-- ↻ Edit this result: use a result as the new photo, keeping the prompt so you can tweak it.
+## 1.12.2 — 2026-12-17
+- **Fix:** background removal failed with "Model BACKGROUND_REMOVER runs only through operation remove_background". ZenCreator's public API doesn't allow that model outside its own app, so background removal now uses **Seedream 5.5 with transparent_background** (≈2 credits at 1K), with a prompt that describes the subject alone, as ZenCreator requires for a transparent PNG. Background remover is removed from the model list.
+- A prompt over ZenCreator's 5,000-character limit is caught before sending (Plastic gloss uses about 4,500 of them).
+
+## 1.12.1 — 2026-12-17
+- The Remove background chip now stays highlighted while background removal is on, and a green note says so (and that Plastic gloss / Default prompt choices aren't used for that edit). Tap the chip again to turn it off. The prompt choices dim while it's on.
+
+## 1.12.0 — 2026-12-17
+- **Background removal makes the background transparent by default.** The Remove background chip (or typing just "remove background") now uses ZenCreator's Background remover model and asks for a transparent PNG with clean edges, whatever model is picked in Options. The Options line shows "Remove background → transparent" while this is on.
+- Results now sit on a checkerboard, so transparent areas are easy to see.
+
+## 1.11.0 — 2026-12-17
+- New **Prompt** choice above the options: **Default (muscle)** or **Plastic gloss**. Plastic gloss sends the full "Master Plastic-Gloss Style Transfer" prompt (liquid-glass, wet-look, high-gloss finish that keeps the photo, person and pose as they are). The muscle and chest hair options hide while it's picked. Anything typed in the box is added as an ADDITIONAL REQUEST. The choice is remembered.
+
+## 1.10.0 / 1.9.0 — 2026-12 (made outside this repository; synced from the mini PC)
+- Chest hair choices (Leave out, Keep as is, Add more); body stays the same unless a muscle option is picked.
+- The full prompt can be edited by hand before sending; Undo goes back to the built prompt.
+- The last photo and prompt stay in the editor after a reload; Start over clears them.
 
 ## 1.8.0 — 2026-12-08
 - Default prompt now combines the source-image template (fixed source, preserve composition, smallest changes, EDIT REQUEST / TARGET REGION / EDITING INTENSITY / FINAL CONSTRAINT) with the Strict Edit Constraints, without duplicate rules.

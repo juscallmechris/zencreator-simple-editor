@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.10.1';
+  const VERSION = '1.13.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -26,7 +26,6 @@
     ['WAN_2_7_IMAGE', 'Wan 2.7 Image'],
     ['WAN_2_7_IMAGE_PRO', 'Wan 2.7 Image Pro'],
     ['IDEOGRAM_4_5', 'Ideogram 4.5'],
-    ['BACKGROUND_REMOVER', 'Background remover'],
   ];
   const TRUSTED_MODELS = [
     ['GENERAL_NSFW', 'General (trusted accounts)'],
@@ -34,8 +33,14 @@
     ['FLUX_KLEIN_NSFW', 'Flux Klein (trusted accounts)'],
   ];
   const RATIOS = ['auto', '1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '5:4', '21:9'];
+  // Background removal makes the background transparent by default. ZenCreator's public API only allows its
+  // Background remover model inside its own app, so this uses Seedream 5.5 with transparent_background, which
+  // returns a transparent PNG when the prompt describes the subject alone (a described scene comes back opaque).
+  const BG_MODEL = 'SEEDREAM_5_5';
+  const BG_TEXT = 'Cut out the subject alone, exactly as they are: same face, identity, body, pose, skin, hair, clothing, jewelry and every detail, with clean, precise edges including hair. Show only the subject on a transparent background: no scene, no backdrop, no floor and no shadow.';
+  const BG_OLD = ['Remove the background completely and make it fully transparent (transparent PNG with an alpha channel). Keep the subject exactly as is, with clean, precise edges, including hair.', 'Remove the background, keep the subject exactly as is'];
   const QUICK = [
-    ['Remove background', 'Remove the background, keep the subject exactly as is'],
+    ['Remove background', BG_TEXT],
     ['Studio backdrop', 'Replace the background with a clean, plain studio backdrop'],
     ['Relight', 'Relight the photo with soft, flattering golden-hour light'],
     ['Fix & enhance', 'Enhance detail, fix skin and lighting, keep the person identical'],
@@ -97,11 +102,22 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep' };
+  // Second prompt style, separate from the default (muscle) prompt: the full Plastic-Gloss style transfer.
+  const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nTransform the uploaded photograph into an ultra-hyperreal luxury editorial image with intense, plastic-like reflectivity. Match the reference image's liquid-glass, lacquered, wet-look, CGI-polished finish. This is style transfer, not scene generation.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, environment, architecture, background geometry, and all object positions.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Prioritize Photoshop Auto-Align compatibility and target at least 50% unchanged, pixel-consistent content wherever technically feasible. Generative editing cannot guarantee exact pixel alignment; verify with pixel-based comparison when available. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form.\n\nSKIN & BODY — IF PRESENT\n\nCreate intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nOBJECTS & ENVIRONMENT — IF PRESENT\n\nExtend coherent plastic-gloss rendering to suitable surrounding surfaces. Give furniture a polished lacquer-like sheen; architectural panels controlled enamel-like reflections; metals brilliant chrome-like highlights; decorative items luxury product-photography sparkle; wood, stone, and glass heightened but recognizable reflections. Preserve their underlying textures, forms, locations, and construction. Do not add new objects or scenery.\n\nLIGHTING & HDR\n\nIntensify existing light direction as if photographed with powerful commercial studio strobes. Add sharp, concentrated specular points, luminous edge reflections, controlled highlight bloom, deep dense blacks, textured shadows, and strongly separated midtones. Make illuminated surfaces appear dimensional and sculpted. Avoid blown highlights, muddy blacks, halos, flatness, and displaced shadows.\n\nCOLOR & DETAIL\n\nUse rich, vivid yet recognizable original colors, refined saturation, warm luminous skin highlights, clean near-white reflections, dramatic HDR tonal separation, and crisp micro-contrast. Resolve visible pores, hairs, material texture, edges, and metallic detail. Avoid artificial sharpening artifacts, noisy texture, waxy blur, or indiscriminate smoothing.\n\nJEWELRY — ONLY IF PRESENT\n\nEnhance existing metal shine, gemstone facets, diamond-like brilliance, and tiny controlled sparkle glints. Preserve original shapes and positions. Never invent accessories or stones.\n\nINTENSITY TARGETS\n\nPlastic-gloss 10/10; specular reflectivity 10/10; wet-look luminosity 10/10; cinematic contrast 9/10; micro-detail 9/10; color richness 9/10; CGI polish 10/10.\n\nUNIVERSAL APPLICABILITY\n\nIgnore instructions that do not apply to the submitted image. Do not introduce people, muscles, jewelry, architecture, objects, or materials not already present. Preserve original content, form, and geometry. Keep the background intact unless explicitly instructed otherwise.\n\nFINAL RESULT\n\nDeliver an intensely reflective, liquid-glass, CGI-polished luxury editorial photograph with vivid color, bold contrast, brilliant specular highlights, realistic details, and cohesive full-scene gloss. Preserve the original image's identity, composition, and contents. Enhance the finish; never reinvent the scene.";
+  // Prompt styles. None is picked by default: what you type is sent as is. Tap a style to use it, tap it again
+  // to go back to none. To add a style later, add an entry with id, label, note and text (the full prompt);
+  // whatever is typed in the box is added after it as an ADDITIONAL REQUEST.
+  const STYLES = [
+    { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
+    { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
+  ];
+  const styleOf = (id) => STYLES.find((x) => x.id === id) || null;
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '' };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
   const settings = Object.assign({}, DEFAULTS, stored);
+  if (settings.model === 'BACKGROUND_REMOVER') settings.model = DEFAULTS.model; // not usable through the API
   const saveSettings = () => lsSet(LS.settings, settings);
   saveSettings();
 
@@ -327,7 +343,7 @@
   .job{background:#14151b;border:1px solid #262833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:#b14cff;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
-  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#000;user-select:none;touch-action:pan-y}
+  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px;user-select:none;touch-action:pan-y}
   .ba img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
   .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none}
   .ba .line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
@@ -446,7 +462,14 @@
 
   const prompt = h('textarea', { placeholder: 'Describe the edit… e.g. "Change the dress to red silk, keep everything else the same"', oninput: () => updateGo() });
   prompt.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); go(); } });
-  const chips = h('div', { class: 'chips' }, QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => { prompt.value = text; updateGo(); prompt.focus(); } })));
+  // Quick chips fill the box. Remove background stays highlighted while it's on; tap it again to turn it off.
+  const chipBtns = QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => {
+    if (text === BG_TEXT && bgMode()) prompt.value = '';
+    else prompt.value = text;
+    updateGo(); prompt.focus();
+  } }));
+  const chips = h('div', { class: 'chips' }, chipBtns);
+  const bgNote = h('div', { class: 'ok', hidden: true });
 
   // Default prompt switch + musculature presets
   const chkStrict = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.strict = chkStrict.checked; saveSettings(); updateGo(); } });
@@ -475,6 +498,22 @@
   }
   renderHair();
 
+  // Prompt style: none (start from scratch), Muscle, Plastic gloss, or any style added to STYLES later.
+  // The muscle and chest hair options show only while Muscle is picked.
+  if (settings.style === 'default') settings.style = ''; // older versions always used the muscle prompt
+  if (settings.style && !styleOf(settings.style)) settings.style = '';
+  const styleChips = h('div', { class: 'chips' });
+  const styleNote = h('div', { class: 'muted' });
+  function renderStyle() {
+    styleChips.textContent = '';
+    STYLES.forEach((st) => styleChips.append(h('button', { class: 'chip' + (settings.style === st.id ? ' on' : ''), text: st.label, onclick: () => {
+      settings.style = settings.style === st.id ? '' : st.id; saveSettings(); renderStyle(); updateGo();
+    } })));
+    const st = styleOf(settings.style);
+    defaultBits.forEach((n) => { n.hidden = settings.style !== 'muscle'; });
+    styleNote.textContent = st ? st.note + ' Tap it again for none.' : 'None picked: only what you type is sent, nothing added. Pick a style to build on.';
+  }
+
   // The full prompt can be edited by hand. Once edited, that text is sent as is until you undo it.
   let customFull = null;
   const fullPrompt = h('textarea', { style: 'margin-top:8px;min-height:220px;font-size:14px', spellcheck: 'false', oninput: () => { customFull = fullPrompt.value; updateGo(); } });
@@ -482,12 +521,16 @@
     'You edited the full prompt, so it is sent exactly as written and the choices above are ignored. ',
     h('button', { class: 'btn sm', text: 'Undo my changes', onclick: () => { customFull = null; updateGo(); } }));
   const promptDetails = h('details', null, h('summary', { text: 'See or edit the full prompt that will be sent' }), customNote, fullPrompt);
-  const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
-    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Default prompt' }), h('span', { class: 'muted', text: ' · strict photo rules, body stays the same unless you pick a muscle option' }))),
+  const defaultBits = [
+    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Strict photo rules' }), h('span', { class: 'muted', text: ' · body stays the same unless you pick a muscle option' }))),
     h('div', { class: 'muted', text: 'Muscle type (optional, makes the subject more muscular)' }), typeChips,
     h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
-    h('div', { class: 'muted', text: 'Chest hair' }), hairChips,
+    h('div', { class: 'muted', text: 'Chest hair' }), hairChips];
+  const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
+    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote,
+    ...defaultBits,
     promptDetails);
+  renderStyle();
   const hasMuscle = () => !!(MUSCLE_TYPES.find((x) => x[0] === settings.muscleType) || settings.muscleFocus.length);
   function muscleLines() {
     const parts = [];
@@ -500,8 +543,17 @@
     if (!muscle && settings.strict) parts.push(KEEP_BODY);
     return parts;
   }
+  // Background removal: the Remove background chip, or the Background remover model picked in Options.
+  const BG_SHORT = /^(please )?(remove|delete|erase|cut out|take out)( the)? (background|bg)[.!]?$/i;
+  const bgMode = () => { const t = prompt.value.trim(); return t === BG_TEXT || BG_OLD.includes(t) || BG_SHORT.test(t); };
+  const effModel = () => (bgMode() ? BG_MODEL : settings.model);
+  const effTier = () => (bgMode() ? (['1K', '1.5K', '2K'].includes(settings.tier) ? settings.tier : '1K') : settings.tier);
   function builtPrompt() {
     const typed = prompt.value.trim();
+    if (bgMode()) return BG_TEXT;
+    if (!settings.style) return typed;
+    const st = styleOf(settings.style);
+    if (st && st.text) return st.text + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     const lines = muscleLines();
     const req = [typed, ...lines].filter(Boolean);
     if (!settings.strict) return req.join('\n\n');
@@ -519,6 +571,7 @@
   // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
   const userPart = (t) => {
     t = t || '';
+    if (STYLES.some((st) => st.text && t.startsWith(st.text.slice(0, 40)))) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
     const m = /\n*(Muscle edit:|Chest hair:|Body: keep|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
@@ -559,10 +612,10 @@
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
   const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo and prompt from the editor', onclick: () => clearEditor() });
-  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
 
   function estimate() {
-    const per = costPerImage(settings.model, settings.tier);
+    const per = costPerImage(effModel(), effTier());
     if (per == null) return null;
     const n = settings.count * (settings.batch ? Math.max(1, inputs.length) : 1);
     return per * n;
@@ -573,9 +626,14 @@
     goBtn.disabled = busy || !inputs.length || !buildPrompt();
     if (customFull == null) { fullPrompt.value = builtPrompt(); fullPrompt.placeholder = '(nothing yet: type an edit or pick an option)'; }
     customNote.hidden = customFull == null;
-    const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === settings.model);
-    optSummary.textContent = (m ? m[1] : settings.model) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
+    const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === effModel());
+    optSummary.textContent = (bgMode() ? 'Remove background → transparent · ' : '') + (m ? m[1] : effModel()) + ' · ' + effTier() + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
     clearBtn.hidden = !inputs.length && !prompt.value.trim();
+    const bg = bgMode();
+    chipBtns.forEach((b, i) => b.classList.toggle('on', QUICK[i][1] === BG_TEXT && bg));
+    bgNote.hidden = !bg;
+    bgNote.textContent = 'Background removal is on: Seedream 5.5 cuts out the subject on a transparent background, and ' + (styleOf(settings.style) ? 'the ' + styleOf(settings.style).label + ' prompt style is' : 'nothing else is') + ' used for this edit. Tap Remove background again to turn it off.';
+    muscleBox.style.opacity = bg ? '0.45' : '';
     saveDraft();
   }
 
@@ -617,6 +675,12 @@
     busy = true; updateGo(); showMsg(editMsg, '');
     const snapshot = inputs.slice();
     const text = buildPrompt();
+    const unlimited = ['GENERAL_NSFW', 'SEEDREAM_4_5', 'FLUX_KLEIN_LORA'].includes(effModel());
+    if (!unlimited && text.length > 5000) {
+      busy = false; updateGo();
+      showMsg(editMsg, 'The prompt is ' + text.length.toLocaleString() + ' characters, and ZenCreator allows 5,000 for this model. Shorten what you typed (Plastic gloss already uses about 4,500).');
+      return;
+    }
     try {
       const ids = [];
       for (const it of snapshot) {
@@ -630,10 +694,11 @@
       const input = {
         image_assets: ids,
         prompt: text,
-        model: settings.model,
-        tier: settings.tier,
+        model: effModel(),
+        tier: effTier(),
         number_of_images: settings.count,
       };
+      if (bgMode()) input.transparent_background = true;
       if (settings.ratio !== 'auto') input.ratio = settings.ratio;
       if (settings.batch && ids.length > 1) input.batch_mode = true;
       const idem = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random();
@@ -644,7 +709,7 @@
       });
       const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
       if (!gid) throw new ApiError('Edit started, but no id came back. Check History in a minute.', 0);
-      const job = { id: gid, prompt: text, model: settings.model, before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
+      const job = { id: gid, prompt: text, model: effModel(), before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
       const pend = lsGet(LS.pending, []);
       pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
       startJob(job, snapshot[0].url);
