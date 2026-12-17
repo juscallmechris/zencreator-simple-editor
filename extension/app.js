@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.12.1';
+  const VERSION = '1.12.2';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -26,7 +26,6 @@
     ['WAN_2_7_IMAGE', 'Wan 2.7 Image'],
     ['WAN_2_7_IMAGE_PRO', 'Wan 2.7 Image Pro'],
     ['IDEOGRAM_4_5', 'Ideogram 4.5'],
-    ['BACKGROUND_REMOVER', 'Background remover'],
   ];
   const TRUSTED_MODELS = [
     ['GENERAL_NSFW', 'General (trusted accounts)'],
@@ -34,8 +33,12 @@
     ['FLUX_KLEIN_NSFW', 'Flux Klein (trusted accounts)'],
   ];
   const RATIOS = ['auto', '1:1', '4:5', '3:4', '2:3', '9:16', '16:9', '3:2', '4:3', '5:4', '21:9'];
-  // Background removal makes the background transparent by default, using ZenCreator's Background remover model.
-  const BG_TEXT = 'Remove the background completely and make it fully transparent (transparent PNG with an alpha channel). Keep the subject exactly as is, with clean, precise edges, including hair.';
+  // Background removal makes the background transparent by default. ZenCreator's public API only allows its
+  // Background remover model inside its own app, so this uses Seedream 5.5 with transparent_background, which
+  // returns a transparent PNG when the prompt describes the subject alone (a described scene comes back opaque).
+  const BG_MODEL = 'SEEDREAM_5_5';
+  const BG_TEXT = 'Cut out the subject alone, exactly as they are: same face, identity, body, pose, skin, hair, clothing, jewelry and every detail, with clean, precise edges including hair. Show only the subject on a transparent background: no scene, no backdrop, no floor and no shadow.';
+  const BG_OLD = ['Remove the background completely and make it fully transparent (transparent PNG with an alpha channel). Keep the subject exactly as is, with clean, precise edges, including hair.', 'Remove the background, keep the subject exactly as is'];
   const QUICK = [
     ['Remove background', BG_TEXT],
     ['Studio backdrop', 'Replace the background with a clean, plain studio backdrop'],
@@ -107,6 +110,7 @@
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
   const settings = Object.assign({}, DEFAULTS, stored);
+  if (settings.model === 'BACKGROUND_REMOVER') settings.model = DEFAULTS.model; // not usable through the API
   const saveSettings = () => lsSet(LS.settings, settings);
   saveSettings();
 
@@ -453,7 +457,7 @@
   prompt.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); go(); } });
   // Quick chips fill the box. Remove background stays highlighted while it's on; tap it again to turn it off.
   const chipBtns = QUICK.map(([lbl, text]) => h('button', { class: 'chip', text: lbl, onclick: () => {
-    if (text === BG_TEXT && bgMode() && settings.model !== 'BACKGROUND_REMOVER') prompt.value = '';
+    if (text === BG_TEXT && bgMode()) prompt.value = '';
     else prompt.value = text;
     updateGo(); prompt.focus();
   } }));
@@ -532,11 +536,12 @@
   }
   // Background removal: the Remove background chip, or the Background remover model picked in Options.
   const BG_SHORT = /^(please )?(remove|delete|erase|cut out|take out)( the)? (background|bg)[.!]?$/i;
-  const bgMode = () => { const t = prompt.value.trim(); return settings.model === 'BACKGROUND_REMOVER' || t === BG_TEXT || BG_SHORT.test(t); };
-  const effModel = () => (bgMode() ? 'BACKGROUND_REMOVER' : settings.model);
+  const bgMode = () => { const t = prompt.value.trim(); return t === BG_TEXT || BG_OLD.includes(t) || BG_SHORT.test(t); };
+  const effModel = () => (bgMode() ? BG_MODEL : settings.model);
+  const effTier = () => (bgMode() ? (['1K', '1.5K', '2K'].includes(settings.tier) ? settings.tier : '1K') : settings.tier);
   function builtPrompt() {
     const typed = prompt.value.trim();
-    if (bgMode()) return !typed || BG_SHORT.test(typed) ? BG_TEXT : typed;
+    if (bgMode()) return BG_TEXT;
     if (settings.style === 'gloss') return GLOSS_PROMPT + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     const lines = muscleLines();
     const req = [typed, ...lines].filter(Boolean);
@@ -599,7 +604,7 @@
   editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
 
   function estimate() {
-    const per = costPerImage(effModel(), settings.tier);
+    const per = costPerImage(effModel(), effTier());
     if (per == null) return null;
     const n = settings.count * (settings.batch ? Math.max(1, inputs.length) : 1);
     return per * n;
@@ -611,14 +616,12 @@
     if (customFull == null) { fullPrompt.value = builtPrompt(); fullPrompt.placeholder = '(nothing yet: type an edit or pick an option)'; }
     customNote.hidden = customFull == null;
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === effModel());
-    optSummary.textContent = (bgMode() && settings.model !== 'BACKGROUND_REMOVER' ? 'Remove background → transparent · ' : '') + (m ? m[1] : effModel()) + ' · ' + settings.tier + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
+    optSummary.textContent = (bgMode() ? 'Remove background → transparent · ' : '') + (m ? m[1] : effModel()) + ' · ' + effTier() + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
     clearBtn.hidden = !inputs.length && !prompt.value.trim();
     const bg = bgMode();
     chipBtns.forEach((b, i) => b.classList.toggle('on', QUICK[i][1] === BG_TEXT && bg));
     bgNote.hidden = !bg;
-    bgNote.textContent = settings.model === 'BACKGROUND_REMOVER'
-      ? 'Background removal is on (Background remover model picked in Options): the result has a transparent background. The prompt choices below are not used.'
-      : 'Background removal is on: the result has a transparent background, and the prompt choices below (' + (settings.style === 'gloss' ? 'Plastic gloss' : 'Default') + ') are not used for this edit. Tap Remove background again to turn it off.';
+    bgNote.textContent = 'Background removal is on: Seedream 5.5 cuts out the subject on a transparent background, and the prompt choices below (' + (settings.style === 'gloss' ? 'Plastic gloss' : 'Default') + ') are not used for this edit. Tap Remove background again to turn it off.';
     muscleBox.style.opacity = bg ? '0.45' : '';
     saveDraft();
   }
@@ -661,6 +664,12 @@
     busy = true; updateGo(); showMsg(editMsg, '');
     const snapshot = inputs.slice();
     const text = buildPrompt();
+    const unlimited = ['GENERAL_NSFW', 'SEEDREAM_4_5', 'FLUX_KLEIN_LORA'].includes(effModel());
+    if (!unlimited && text.length > 5000) {
+      busy = false; updateGo();
+      showMsg(editMsg, 'The prompt is ' + text.length.toLocaleString() + ' characters, and ZenCreator allows 5,000 for this model. Shorten what you typed (Plastic gloss already uses about 4,500).');
+      return;
+    }
     try {
       const ids = [];
       for (const it of snapshot) {
@@ -675,9 +684,10 @@
         image_assets: ids,
         prompt: text,
         model: effModel(),
-        tier: settings.tier,
+        tier: effTier(),
         number_of_images: settings.count,
       };
+      if (bgMode()) input.transparent_background = true;
       if (settings.ratio !== 'auto') input.ratio = settings.ratio;
       if (settings.batch && ids.length > 1) input.batch_mode = true;
       const idem = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.2 — 2026-12-17
+- **Fix:** background removal failed with "Model BACKGROUND_REMOVER runs only through operation remove_background". ZenCreator's public API doesn't allow that model outside its own app, so background removal now uses **Seedream 5.5 with transparent_background** (≈2 credits at 1K), with a prompt that describes the subject alone, as ZenCreator requires for a transparent PNG. Background remover is removed from the model list.
+- A prompt over ZenCreator's 5,000-character limit is caught before sending (Plastic gloss uses about 4,500 of them).
+
 ## 1.12.1 — 2026-12-17
 - The Remove background chip now stays highlighted while background removal is on, and a green note says so (and that Plastic gloss / Default prompt choices aren't used for that edit). Tap the chip again to turn it off. The prompt choices dim while it's on.
 
