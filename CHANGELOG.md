@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.13.1 — 2026-12-17
+- Automatic updates on iPhone: the userscript now has update links to this repo, so the Userscripts app (or Tampermonkey) picks up each new version without saving the file again.
+
 ## 1.13.0 — 2026-12-17
 - **Prompt styles are optional.** The choice is now **Muscle** or **Plastic gloss**, and neither is picked by default: with none picked, only what you type is sent, so you can start from scratch. Tap a style to use it and tap it again to go back to none. The strict photo rules, muscle and chest hair options show only while Muscle is picked.
 - Styles live in one list (`STYLES` in app.js: id, label, note, full prompt text), so new custom styles can be added without other changes.
