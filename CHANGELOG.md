@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2 — 2026-12-17
+- **Fix (iPhone):** the edit screen no longer turns wider than the phone after an edit. A long prompt title (like Plastic gloss) stretched the results area to 760px, so the picture looked zoomed in and the page slid sideways. Results now fit the screen width, and pictures are capped a bit lower (62% of the screen height) so the whole picture and its buttons fit.
+- **Smoother before / after slider:** drag anywhere on the picture, or tap a spot, and the divider follows your finger straight away (it no longer uses a hidden range control). Swiping up or down still scrolls. The divider has a round handle, and arrow keys move it on a computer.
+
 ## 1.13.1 — 2026-12-17
 - Automatic updates on iPhone: the userscript now has update links to this repo, so the Userscripts app (or Tampermonkey) picks up each new version without saving the file again.
 

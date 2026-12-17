@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.13.1';
+  const VERSION = '1.13.2';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -312,8 +312,8 @@
   .tabs{display:flex;gap:4px;padding:8px 14px 0}
   .tab{flex:1;max-width:160px;background:none;border:0;color:#9a9caa;padding:10px;border-bottom:2px solid transparent;font:inherit;font-weight:600;cursor:pointer}
   .tab.on{color:#fff;border-color:#8b6cff}
-  main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
-  .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+  .wrap{width:100%;min-width:0;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
   button{font:inherit;cursor:pointer}
   .btn{background:#23252e;color:#ececf1;border:1px solid #30333e;border-radius:10px;padding:10px 14px;font-weight:600}
   .btn:hover{background:#2b2e39}
@@ -343,10 +343,11 @@
   .job{background:#14151b;border:1px solid #262833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:#b14cff;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
-  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px;user-select:none;touch-action:pan-y}
-  .ba img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
+  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;cursor:ew-resize;-webkit-user-select:none;-webkit-touch-callout:none;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px;user-select:none;touch-action:pan-y}
+  .ba img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
   .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none}
-  .ba .line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
+  .ba .line{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none;will-change:transform}
+  .ba .knob{position:absolute;top:50%;left:-17px;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:#fff;color:#222;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.5)}
   .ba .lbl{position:absolute;top:8px;font-size:11px;font-weight:700;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:6px;pointer-events:none}
   .zbtn{position:absolute;right:8px;bottom:8px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;padding:0}
   .viewer{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column}
@@ -357,7 +358,6 @@
   .zbar .btn.on{background:#7c5cff;border-color:#7c5cff}
   .zpct{font-size:13px;color:#ddd;font-variant-numeric:tabular-nums}
   .zhint{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#ccc;pointer-events:none;text-shadow:0 1px 3px #000}
-  .ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;padding:0;border:0}
   .outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
   .outs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
   .outs img.on{border-color:#8b6cff}
@@ -850,12 +850,30 @@
     const zbtn = onZoom ? h('button', { class: 'zbtn', 'aria-label': 'Zoom in', title: 'Zoom in', text: '🔍', onclick: (e) => { e.stopPropagation(); onZoom(); } }) : null;
     if (!beforeUrl) { if (zbtn) { box.append(zbtn); after.style.cursor = 'zoom-in'; after.addEventListener('click', onZoom); } return box; }
     const before = h('img', { class: 'before', src: beforeUrl, alt: 'Before' });
-    const line = h('div', { class: 'line' });
-    const range = h('input', { type: 'range', min: 0, max: 100, value: 50, 'aria-label': 'Before / after' });
-    const set = (v) => { before.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)'; line.style.left = v + '%'; };
-    range.addEventListener('input', () => set(+range.value));
-    set(50);
-    box.append(before, line, h('span', { class: 'lbl', style: 'left:8px', text: 'BEFORE' }), h('span', { class: 'lbl', style: 'right:8px', text: 'AFTER' }), range, zbtn);
+    const line = h('div', { class: 'line' }, h('div', { class: 'knob', text: '‹›' }));
+    // Drag anywhere on the picture (or tap) to move the divider. It follows the finger directly;
+    // vertical swipes still scroll the page (touch-action: pan-y).
+    let v = 50, raf = 0, dragging = false, w = 1, left = 0;
+    const paint = () => { raf = 0; before.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)'; line.style.transform = 'translateX(' + (v / 100 * w) + 'px)'; };
+    const set = (nv) => { v = Math.max(0, Math.min(100, nv)); if (!raf) raf = requestAnimationFrame(paint); };
+    const measure = () => { const r = box.getBoundingClientRect(); w = r.width || 1; left = r.left; };
+    const at = (e) => set((e.clientX - left) / w * 100);
+    box.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.zbtn') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      dragging = true; measure(); at(e);
+      try { box.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    box.addEventListener('pointermove', (e) => { if (dragging) at(e); });
+    const end = () => { dragging = false; };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    box.tabIndex = 0;
+    box.setAttribute('role', 'slider'); box.setAttribute('aria-label', 'Before / after');
+    box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); measure(); set(v + (e.key === 'ArrowLeft' ? -5 : 5)); } });
+    if (window.ResizeObserver) new ResizeObserver(() => { measure(); set(v); }).observe(box);
+    after.addEventListener('load', () => { measure(); set(v); });
+    box.append(before, line, h('span', { class: 'lbl', style: 'left:8px', text: 'BEFORE' }), h('span', { class: 'lbl', style: 'right:8px', text: 'AFTER' }), zbtn);
+    requestAnimationFrame(() => { measure(); paint(); });
     return box;
   }
 
