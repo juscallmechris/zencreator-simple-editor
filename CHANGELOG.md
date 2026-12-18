@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0 — 2026-12-18
+- **Jewelry sparkle** (new switch, on by default, works with any style or none): if the photo has jewelry, chains, pendants, earrings, rings, watches and grills glisten with polished metal, brilliant diamond facets and crisp four-point star glints, without adding or moving any piece. Plastic gloss's own jewelry section is replaced by the same rule.
+- Shorter cutout and jewelry rules, so Plastic gloss with a cutout still leaves about 200 characters for what you type.
+
 ## 1.14.5 — 2026-12-18
 - **Fix (iPhone):** big photos (iPhone cutouts are often 24–48 MP) were too large for Safari's canvas, so the transparency check failed silently and the cutout was sent with its hidden background. Photos are now scaled to 12 MP for the check and the white copy, and a failed check warns before spending credits.
 - **Stronger Plastic gloss:** it now says the gloss must be strong and obvious on skin and clothing alike, and the "keep 50% of pixels unchanged" target (which fought the effect) is replaced by keeping geometry aligned.
