@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.13.2';
+  const VERSION = '1.14.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -103,7 +103,7 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
   // Second prompt style, separate from the default (muscle) prompt: the full Plastic-Gloss style transfer.
-  const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nTransform the uploaded photograph into an ultra-hyperreal luxury editorial image with intense, plastic-like reflectivity. Match the reference image's liquid-glass, lacquered, wet-look, CGI-polished finish. This is style transfer, not scene generation.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, environment, architecture, background geometry, and all object positions.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Prioritize Photoshop Auto-Align compatibility and target at least 50% unchanged, pixel-consistent content wherever technically feasible. Generative editing cannot guarantee exact pixel alignment; verify with pixel-based comparison when available. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form.\n\nSKIN & BODY — IF PRESENT\n\nCreate intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nOBJECTS & ENVIRONMENT — IF PRESENT\n\nExtend coherent plastic-gloss rendering to suitable surrounding surfaces. Give furniture a polished lacquer-like sheen; architectural panels controlled enamel-like reflections; metals brilliant chrome-like highlights; decorative items luxury product-photography sparkle; wood, stone, and glass heightened but recognizable reflections. Preserve their underlying textures, forms, locations, and construction. Do not add new objects or scenery.\n\nLIGHTING & HDR\n\nIntensify existing light direction as if photographed with powerful commercial studio strobes. Add sharp, concentrated specular points, luminous edge reflections, controlled highlight bloom, deep dense blacks, textured shadows, and strongly separated midtones. Make illuminated surfaces appear dimensional and sculpted. Avoid blown highlights, muddy blacks, halos, flatness, and displaced shadows.\n\nCOLOR & DETAIL\n\nUse rich, vivid yet recognizable original colors, refined saturation, warm luminous skin highlights, clean near-white reflections, dramatic HDR tonal separation, and crisp micro-contrast. Resolve visible pores, hairs, material texture, edges, and metallic detail. Avoid artificial sharpening artifacts, noisy texture, waxy blur, or indiscriminate smoothing.\n\nJEWELRY — ONLY IF PRESENT\n\nEnhance existing metal shine, gemstone facets, diamond-like brilliance, and tiny controlled sparkle glints. Preserve original shapes and positions. Never invent accessories or stones.\n\nINTENSITY TARGETS\n\nPlastic-gloss 10/10; specular reflectivity 10/10; wet-look luminosity 10/10; cinematic contrast 9/10; micro-detail 9/10; color richness 9/10; CGI polish 10/10.\n\nUNIVERSAL APPLICABILITY\n\nIgnore instructions that do not apply to the submitted image. Do not introduce people, muscles, jewelry, architecture, objects, or materials not already present. Preserve original content, form, and geometry. Keep the background intact unless explicitly instructed otherwise.\n\nFINAL RESULT\n\nDeliver an intensely reflective, liquid-glass, CGI-polished luxury editorial photograph with vivid color, bold contrast, brilliant specular highlights, realistic details, and cohesive full-scene gloss. Preserve the original image's identity, composition, and contents. Enhance the finish; never reinvent the scene.";
+  const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nTransform the uploaded photograph into an ultra-hyperreal luxury editorial image with intense, plastic-like reflectivity. Match the reference image's liquid-glass, lacquered, wet-look, CGI-polished finish. This is style transfer, not scene generation.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Keep all clothing exactly as worn: never remove, open, unbutton, shorten or change any garment, and never reveal more skin. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, environment, architecture, background geometry, and all object positions.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Prioritize Photoshop Auto-Align compatibility and target at least 50% unchanged, pixel-consistent content wherever technically feasible. Generative editing cannot guarantee exact pixel alignment; verify with pixel-based comparison when available. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form.\n\nSKIN & BODY — IF PRESENT\n\nCreate intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nOBJECTS & ENVIRONMENT — IF PRESENT\n\nExtend coherent plastic-gloss rendering to suitable surrounding surfaces. Give furniture a polished lacquer-like sheen; architectural panels controlled enamel-like reflections; metals brilliant chrome-like highlights; decorative items luxury product-photography sparkle; wood, stone, and glass heightened but recognizable reflections. Preserve their underlying textures, forms, locations, and construction. Do not add new objects or scenery.\n\nLIGHTING & HDR\n\nIntensify existing light direction as if photographed with powerful commercial studio strobes. Add sharp, concentrated specular points, luminous edge reflections, controlled highlight bloom, deep dense blacks, textured shadows, and strongly separated midtones. Make illuminated surfaces appear dimensional and sculpted. Avoid blown highlights, muddy blacks, halos, flatness, and displaced shadows.\n\nCOLOR & DETAIL\n\nUse rich, vivid yet recognizable original colors, refined saturation, warm luminous skin highlights, clean near-white reflections, dramatic HDR tonal separation, and crisp micro-contrast. Resolve visible pores, hairs, material texture, edges, and metallic detail. Avoid artificial sharpening artifacts, noisy texture, waxy blur, or indiscriminate smoothing.\n\nJEWELRY — ONLY IF PRESENT\n\nEnhance existing metal shine, gemstone facets, diamond-like brilliance, and tiny controlled sparkle glints. Preserve original shapes and positions. Never invent accessories or stones.\n\nINTENSITY TARGETS\n\nPlastic-gloss 10/10; specular reflectivity 10/10; wet-look luminosity 10/10; cinematic contrast 9/10; micro-detail 9/10; color richness 9/10; CGI polish 10/10.\n\nUNIVERSAL APPLICABILITY\n\nIgnore instructions that do not apply to the submitted image. Do not introduce people, muscles, jewelry, architecture, objects, or materials not already present. Preserve original content, form, and geometry. Keep the background intact unless explicitly instructed otherwise.\n\nFINAL RESULT\n\nDeliver an intensely reflective, liquid-glass, CGI-polished luxury editorial photograph with vivid color, bold contrast, brilliant specular highlights, realistic details, and cohesive full-scene gloss. Preserve the original image's identity, composition, and contents. Enhance the finish; never reinvent the scene.";
   // Prompt styles. None is picked by default: what you type is sent as is. Tap a style to use it, tap it again
   // to go back to none. To add a style later, add an entry with id, label, note and text (the full prompt);
   // whatever is typed in the box is added after it as an ADDITIONAL REQUEST.
@@ -173,6 +173,42 @@
     assetCache.set(id, p);
     p.catch(() => assetCache.delete(id));
     return p;
+  }
+
+  // ---------- cutouts (photos with a transparent background) ----------
+  // Image models read only the colour pixels of a PNG and ignore transparency, so a cutout's hidden
+  // original background (still stored under the transparent area) comes back. Cutouts are flattened
+  // onto plain white before upload, and the prompt says to keep that background plain.
+  const CUTOUT_NOTE = 'CUTOUT BACKGROUND\n\nThe subject was cut out and placed on a plain white background. Keep the background plain, solid white. Do not add, invent or restore any room, scenery or environment behind the subject.';
+  async function prepFile(f) {
+    if (!/png|webp|gif|avif|heic|heif/i.test(f.type || '')) return { file: f, cutout: false };
+    const bmp = await createImageBitmap(f);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let clear = 0, n = 0;
+    const step = Math.max(1, Math.floor(d.length / 4 / 200000)) * 4;
+    for (let i = 3; i < d.length; i += step) { n++; if (d[i] < 250) clear++; }
+    if (clear / n < 0.01) return { file: f, cutout: false };
+    g.globalCompositeOperation = 'destination-over';
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, c.width, c.height);
+    const blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('flatten failed'))), 'image/png'));
+    const name = (f.name || 'image').replace(/\.[^.]+$/, '') + '-white.png';
+    return { file: new File([blob], name, { type: 'image/png' }), cutout: true };
+  }
+  // Put the cutout's own transparency back onto a result (same framing, scaled to the result's size).
+  async function reapplyMask(resultUrl, maskUrl) {
+    const [r, m] = await Promise.all([fetchBlob(resultUrl), fetchBlob(maskUrl)].map((p) => p.then((x) => createImageBitmap(x))));
+    const c = document.createElement('canvas');
+    c.width = r.width; c.height = r.height;
+    const g = c.getContext('2d');
+    g.drawImage(r, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(m, 0, 0, r.width, r.height);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not build image'))), 'image/png'));
   }
 
   async function uploadAsset(file) {
@@ -324,7 +360,7 @@
   .drop{border:1.5px dashed #3a3d4a;border-radius:14px;padding:18px;text-align:center;color:#9a9caa;cursor:pointer;background:#14151b}
   .drop.over{border-color:#8b6cff;background:#1a1730}
   .thumbs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  .thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#222}
+  .thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/12px 12px}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .thumb .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:24px;padding:0}
   .thumb .badge{position:absolute;left:3px;bottom:3px;font-size:10px;background:rgba(0,0,0,.7);border-radius:6px;padding:1px 5px}
@@ -435,7 +471,9 @@
   function addFiles(list) {
     for (const f of [...list]) {
       if (!f.type.startsWith('image/')) continue;
-      inputs.push({ kind: 'file', file: f, url: URL.createObjectURL(f) });
+      const it = { kind: 'file', file: f, url: URL.createObjectURL(f) };
+      it.prep = prepFile(f).catch(() => ({ file: f, cutout: false })).then((r) => { it.cutout = r.cutout; it.sendFile = r.file; renderThumbs(); return r; });
+      inputs.push(it);
     }
     renderThumbs();
   }
@@ -449,6 +487,7 @@
     inputs.forEach((it, i) => {
       thumbs.append(h('div', { class: 'thumb' },
         h('img', { src: it.url, alt: '' }),
+        it.cutout ? h('span', { class: 'badge', style: 'right:3px;left:auto', text: 'cutout' }) : null,
         i === 0 && inputs.length > 1 ? h('span', { class: 'badge', text: 'base' }) : null,
         h('button', { class: 'x', 'aria-label': 'Remove', text: '✕', onclick: (e) => {
           e.stopPropagation();
@@ -567,10 +606,12 @@
     const final = FINAL.replace('{EXCEPT}', muscle ? ' (other than the requested muscle changes)' : '');
     return [intro, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, INTENSITY + (muscle ? INTENSITY_MUSCLE : ''), STRICT, final].join('\n\n');
   }
-  const buildPrompt = () => (customFull != null ? customFull.trim() : builtPrompt());
+  const hasCutout = () => inputs.some((it) => it.cutout);
+  const withCutout = (t) => (t && hasCutout() && !bgMode() ? t + '\n\n' + CUTOUT_NOTE : t);
+  const buildPrompt = () => (customFull != null ? customFull.trim() : withCutout(builtPrompt()));
   // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
   const userPart = (t) => {
-    t = t || '';
+    t = (t || '').replace(/\n*CUTOUT BACKGROUND\n\n[\s\S]*$/, '');
     if (STYLES.some((st) => st.text && t.startsWith(st.text.slice(0, 40)))) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
@@ -643,7 +684,7 @@
   let draftReady = false;
   function saveDraft() {
     if (!draftReady) return;
-    lsSet(LS.draft, { prompt: prompt.value, full: customFull, assets: inputs.filter((it) => it.kind === 'asset').map((it) => it.id) });
+    lsSet(LS.draft, { prompt: prompt.value, full: customFull, assets: inputs.filter((it) => it.kind === 'asset').map((it) => it.id), cutouts: inputs.filter((it) => it.kind === 'asset' && it.cutout).map((it) => it.id) });
   }
   function restoreDraft() {
     const d = lsGet(LS.draft, null);
@@ -652,7 +693,7 @@
     const ids = (d && Array.isArray(d.assets) ? d.assets : []).filter((id) => typeof id === 'string' && UUID.test(id));
     if (ids.length && !inputs.length) {
       ids.forEach((id) => {
-        const it = { kind: 'asset', id, url: null };
+        const it = { kind: 'asset', id, url: null, cutout: Array.isArray(d.cutouts) && d.cutouts.includes(id) };
         inputs.push(it);
         assetUrls(id).then((u) => { it.url = u.preview || u.full || null; renderThumbs(); }).catch(() => {});
       });
@@ -674,6 +715,7 @@
     if (!getKey()) { showSettings('Add your API key to start editing.'); return; }
     busy = true; updateGo(); showMsg(editMsg, '');
     const snapshot = inputs.slice();
+    await Promise.all(snapshot.map((it) => it.prep).filter(Boolean));
     const text = buildPrompt();
     const unlimited = ['GENERAL_NSFW', 'SEEDREAM_4_5', 'FLUX_KLEIN_LORA'].includes(effModel());
     if (!unlimited && text.length > 5000) {
@@ -685,10 +727,12 @@
       const ids = [];
       for (const it of snapshot) {
         if (it.kind === 'asset') { ids.push(it.id); continue; }
-        const id = await uploadAsset(it.file);
+        const id = await uploadAsset(it.sendFile || it.file);
         ids.push(id);
         // Keep the photo in the editor as an uploaded asset: the next tweak reuses it and it survives a reload.
-        it.kind = 'asset'; it.id = id; delete it.file;
+        // A cutout keeps its original (transparent) file as the mask, for "Transparent PNG" on results.
+        if (it.cutout) it.mask = it.url;
+        it.kind = 'asset'; it.id = id; delete it.file; delete it.sendFile; delete it.prep;
       }
       saveDraft();
       const input = {
@@ -712,7 +756,7 @@
       const job = { id: gid, prompt: text, model: effModel(), before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
       const pend = lsGet(LS.pending, []);
       pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
-      startJob(job, snapshot[0].url);
+      startJob(job, snapshot[0].url, snapshot[0].mask || null);
       hist.loaded = false;
     } catch (e) {
       showMsg(editMsg, e.message || String(e));
@@ -722,7 +766,7 @@
   }
 
   // ---------- jobs (running + finished edits in this session) ----------
-  function startJob(job, beforeUrl) {
+  function startJob(job, beforeUrl, maskUrl) {
     const status = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Queued…');
     const body = h('div', { class: 'wrap', style: 'gap:10px' });
     const card = h('div', { class: 'job' },
@@ -757,7 +801,7 @@
           if (!before) before = bu.preview;
           beforeFull = bu.full || null;
         }
-        body.append(resultView(good, before, job.prompt, beforeFull));
+        body.append(resultView(good, before, job.prompt, beforeFull, maskUrl));
         lsSet(LS.last, { job, outs: good.map((o) => ({ id: o.id, url: o.full || o.preview })), at: Date.now() });
         refreshBalance();
       } catch (e) {
@@ -771,7 +815,7 @@
   function dropPending(id) { lsSet(LS.pending, lsGet(LS.pending, []).filter((p) => p.id !== id)); }
 
   // Before/after compare + actions for a set of outputs
-  function resultView(outs, beforeUrl, promptText, beforeFull) {
+  function resultView(outs, beforeUrl, promptText, beforeFull, maskUrl) {
     let cur = 0;
     const zoomCur = () => openViewer(outs[cur].full || outs[cur].preview, beforeFull || beforeUrl, () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)));
     const wrap = h('div', { class: 'wrap', style: 'gap:10px' });
@@ -786,6 +830,13 @@
     const actions = h('div', { class: 'row' },
       h('button', { class: 'btn', text: '🔍 Zoom', onclick: () => zoomCur() }),
       h('button', { class: 'btn', text: '⬇︎ Download', onclick: () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)) }),
+      maskUrl ? h('button', { class: 'btn', text: '⬇︎ Transparent PNG', title: 'Download this result with the background of your cutout made transparent again', onclick: async (e) => {
+        const btn = e.currentTarget; const old = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Building…';
+        try { await saveImage(null, 'zencreator-edit-' + (cur + 1) + '-transparent', await reapplyMask(outs[cur].full || outs[cur].preview, maskUrl)); btn.textContent = old; }
+        catch (err) { btn.textContent = 'Could not build it'; setTimeout(() => { btn.textContent = old; }, 2500); }
+        finally { btn.disabled = false; }
+      } }) : null,
       beforeUrl ? h('button', { class: 'btn', text: '⬇︎ Before / after', title: 'Download one image with the original and the edit side by side', onclick: async (e) => {
         const btn = e.currentTarget; const old = btn.textContent;
         btn.disabled = true; btn.textContent = 'Building…';

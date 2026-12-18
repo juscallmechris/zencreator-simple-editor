@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0 — 2026-12-18
+- **Fix: cutouts no longer get their old background back.** A PNG cut out with a transparent background still stores the original photo's pixels under the transparent area, and ZenCreator's models read those pixels and ignore transparency, so the room behind the subject came back in the result. Photos with a transparent background are now flattened onto plain white before upload (shown with a "cutout" badge), and the prompt adds a CUTOUT BACKGROUND rule: keep the background plain white and don't add or restore any scenery.
+- **Transparent PNG** button on results from a cutout: puts your cutout's own transparency back onto the result (works in the session the edit was made in).
+- **Plastic gloss keeps clothing:** it now says never remove, open, unbutton, shorten or change any garment, and never reveal more skin.
+- Thumbnails sit on a checkerboard so transparent photos are easy to spot.
+
 ## 1.13.2 — 2026-12-17
 - **Fix (iPhone):** the edit screen no longer turns wider than the phone after an edit. A long prompt title (like Plastic gloss) stretched the results area to 760px, so the picture looked zoomed in and the page slid sideways. Results now fit the screen width, and pictures are capped a bit lower (62% of the screen height) so the whole picture and its buttons fit.
 - **Smoother before / after slider:** drag anywhere on the picture, or tap a spot, and the divider follows your finger straight away (it no longer uses a hidden range control). Swiping up or down still scrolls. The divider has a round handle, and arrow keys move it on a computer.
