@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.4 — 2026-12-18
+- Cutout rule is now also added when you've hand-edited the full prompt (before, editing the full prompt dropped it, so the model could add a room behind a cutout).
+- Every non-JPEG photo is checked for transparency, not only ones labelled PNG/WebP (iOS can hand over files without a type).
+- If a photo already on ZenCreator can't be downloaded to check for transparency, the editor now says so before spending credits instead of sending it silently. Press Edit again to send anyway.
+
 ## 1.14.3 — 2026-12-18
 - **Fix:** the Transparent PNG button only showed in the session the edit was made in, so it was missing on "Last edit" after a reload. The original transparent cutout is now also kept on ZenCreator (uploaded once, no credits), and the editor remembers which cutout goes with each flattened photo, so the button shows after a reload and on History results too.
 

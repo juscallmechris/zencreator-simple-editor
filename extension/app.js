@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.14.3';
+  const VERSION = '1.14.4';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -181,7 +181,8 @@
   // onto plain white before upload, and the prompt says to keep that background plain.
   const CUTOUT_NOTE = 'CUTOUT BACKGROUND\n\nThe subject was cut out and placed on a plain white background. Keep the background plain, solid white. Do not add, invent or restore any room, scenery or environment behind the subject.';
   async function prepFile(f) {
-    if (!/png|webp|gif|avif|heic|heif/i.test(f.type || '')) return { file: f, cutout: false };
+    // JPEG has no transparency. Everything else is decoded and checked (iOS can hand over files with no type).
+    if (/jpe?g/i.test(f.type || '')) return { file: f, cutout: false };
     const bmp = await createImageBitmap(f);
     const c = document.createElement('canvas');
     c.width = bmp.width; c.height = bmp.height;
@@ -204,9 +205,12 @@
   async function checkAsset(it) {
     try {
       const u = await assetUrls(it.id);
-      const src = u.full || u.preview;
-      if (!src) return;
-      const blob = await fetchBlob(src);
+      let blob = null;
+      for (const src of [u.full, u.preview]) {
+        if (!src || blob) continue;
+        try { blob = await fetchBlob(src); } catch (e) { /* try the next link */ }
+      }
+      if (!blob) { it.unchecked = true; return; }
       const r = await prepFile(new File([blob], 'photo.png', { type: blob.type || 'image/png' }));
       if (!r.cutout) return;
       const orig = it.id;
@@ -639,8 +643,9 @@
     return [intro, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, INTENSITY + (muscle ? INTENSITY_MUSCLE : ''), STRICT, final].join('\n\n');
   }
   const hasCutout = () => inputs.some((it) => it.cutout);
-  const withCutout = (t) => (t && hasCutout() && !bgMode() ? t + '\n\n' + CUTOUT_NOTE : t);
-  const buildPrompt = () => (customFull != null ? customFull.trim() : withCutout(builtPrompt()));
+  // The cutout rule is added to every prompt sent with a cutout, also a hand-edited full prompt.
+  const withCutout = (t) => (t && hasCutout() && !bgMode() && t.indexOf('CUTOUT BACKGROUND') < 0 ? t + '\n\n' + CUTOUT_NOTE : t);
+  const buildPrompt = () => withCutout(customFull != null ? customFull.trim() : builtPrompt());
   // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
   const userPart = (t) => {
     t = (t || '').replace(/\n*CUTOUT BACKGROUND\n\n[\s\S]*$/, '');
@@ -751,6 +756,13 @@
     const snapshot = inputs.slice();
     await Promise.all(snapshot.map((it) => it.prep).filter(Boolean));
     await Promise.all(snapshot.filter((it) => it.kind === 'asset' && !it.checked).map(checkAsset));
+    const unsure = snapshot.filter((it) => it.unchecked && !it.warned);
+    if (unsure.length) {
+      unsure.forEach((it) => { it.warned = true; });
+      busy = false; updateGo();
+      showMsg(editMsg, 'Could not check whether this photo has a transparent background. If it is a cutout, the model may bring back or invent a background: download it and add it again with ＋ so it can be put on white. Press Edit again to send it anyway.');
+      return;
+    }
     renderThumbs();
     const text = buildPrompt();
     const unlimited = ['GENERAL_NSFW', 'SEEDREAM_4_5', 'FLUX_KLEIN_LORA'].includes(effModel());
