@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.14.1 — 2026-12-18
+- Plastic gloss: the oiled-skin section now applies only to skin that's already visible, and says clothing stays on and covers exactly what it covers now (Seedream was still undressing the subject).
+
 ## 1.14.0 — 2026-12-18
 - **Fix: cutouts no longer get their old background back.** A PNG cut out with a transparent background still stores the original photo's pixels under the transparent area, and ZenCreator's models read those pixels and ignore transparency, so the room behind the subject came back in the result. Photos with a transparent background are now flattened onto plain white before upload (shown with a "cutout" badge), and the prompt adds a CUTOUT BACKGROUND rule: keep the background plain white and don't add or restore any scenery.
 - **Transparent PNG** button on results from a cutout: puts your cutout's own transparency back onto the result (works in the session the edit was made in).
