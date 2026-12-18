@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.15.2 — 2026-12-18
+- **Fix:** Plastic gloss's clothing section (1.15.1) listed garment types, and on photos without clothes the model added them. It now restyles only clothing already in the photo, and says never to add, invent or complete clothing, shoes or accessories: bare skin stays bare.
+
 ## 1.15.1 — 2026-12-18
 - **Plastic gloss on clothes:** new CLOTHING section turns every garment (tops, pants, shorts, sweats, shoes, belts, bags) into high-shine wet-look latex/vinyl with mirror streaks along folds, keeping its color, print, logos and shape. The clothing rule now says garments stay on with the same cut and coverage, and only their finish changes. Removed lines that kept fabric matte ("preserve underlying textures", "no new materials").
 - Trimmed repeated text (intensity list, final summary, a reference to a reference image that isn't sent) to stay under ZenCreator's 5,000-character limit.
