@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.14.3 — 2026-12-18
+- **Fix:** the Transparent PNG button only showed in the session the edit was made in, so it was missing on "Last edit" after a reload. The original transparent cutout is now also kept on ZenCreator (uploaded once, no credits), and the editor remembers which cutout goes with each flattened photo, so the button shows after a reload and on History results too.
+
 ## 1.14.2 — 2026-12-18
 - **Fix:** editing a transparent result (for example "Edit this result" after Remove background) sent the transparent image as is, so the model saw mostly empty pixels and invented a new person and scene. Photos already on ZenCreator are now checked once before an edit; if transparent, a copy flattened onto white is uploaded and used, with the cutout note and the Transparent PNG button, like uploaded cutouts.
 - The BEFORE side of the slider sits on a checkerboard, so a transparent original no longer shows the result through it.

@@ -4,11 +4,11 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.14.2';
+  const VERSION = '1.14.3';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
-    draft: 'zcse.draft', last: 'zcse.lastResult',
+    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks',
   };
   const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
 
@@ -209,10 +209,27 @@
       const blob = await fetchBlob(src);
       const r = await prepFile(new File([blob], 'photo.png', { type: blob.type || 'image/png' }));
       if (!r.cutout) return;
+      const orig = it.id;
       it.id = await uploadAsset(r.file);
+      setMask(it.id, orig);
       it.cutout = true;
       it.mask = URL.createObjectURL(blob);
     } catch (e) { /* leave it as it is */ } finally { it.checked = true; }
+  }
+  // Which original (transparent) asset belongs to each flattened upload, so "Transparent PNG" also works
+  // after a reload and from History. Kept for the last 200 cutouts.
+  function setMask(flatId, maskId) {
+    const m = lsGet(LS.masks, {});
+    delete m[flatId]; m[flatId] = maskId;
+    const keys = Object.keys(m); if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => delete m[k]);
+    lsSet(LS.masks, m);
+  }
+  const maskIdFor = (flatId) => (flatId && lsGet(LS.masks, {})[flatId]) || null;
+  async function maskUrlFor(flatId) {
+    const id = maskIdFor(flatId);
+    if (!id) return null;
+    const u = await assetUrls(id).catch(() => ({}));
+    return u.full || null;
   }
   // Put the cutout's own transparency back onto a result (same framing, scaled to the result's size).
   async function reapplyMask(resultUrl, maskUrl) {
@@ -709,7 +726,8 @@
     if (ids.length && !inputs.length) {
       ids.forEach((id) => {
         const cut = Array.isArray(d.cutouts) && d.cutouts.includes(id);
-        const it = { kind: 'asset', id, url: null, cutout: cut, checked: cut };
+        const known = cut || !!maskIdFor(id);
+        const it = { kind: 'asset', id, url: null, cutout: known, checked: known };
         inputs.push(it);
         assetUrls(id).then((u) => { it.url = u.preview || u.full || null; renderThumbs(); }).catch(() => {});
       });
@@ -749,7 +767,10 @@
         ids.push(id);
         // Keep the photo in the editor as an uploaded asset: the next tweak reuses it and it survives a reload.
         // A cutout keeps its original (transparent) file as the mask, for "Transparent PNG" on results.
-        if (it.cutout) it.mask = it.url;
+        if (it.cutout) {
+          it.mask = it.url;
+          try { setMask(id, await uploadAsset(it.file)); } catch (e) { /* this session's copy still works */ }
+        }
         it.kind = 'asset'; it.id = id; it.checked = true; delete it.file; delete it.sendFile; delete it.prep;
       }
       saveDraft();
@@ -819,6 +840,7 @@
           if (!before) before = bu.preview;
           beforeFull = bu.full || null;
         }
+        if (!maskUrl && job.before && job.before.asset) maskUrl = await maskUrlFor(job.before.asset);
         body.append(resultView(good, before, job.prompt, beforeFull, maskUrl));
         lsSet(LS.last, { job, outs: good.map((o) => ({ id: o.id, url: o.full || o.preview })), at: Date.now() });
         refreshBalance();
@@ -908,7 +930,8 @@
         const bu = await assetUrls(l.job.before.asset).catch(() => ({}));
         before = bu.preview || null; beforeFull = bu.full || null;
       }
-      body.append(resultView(outs, before, l.job.prompt, beforeFull));
+      const mask = l.job.before && l.job.before.asset ? await maskUrlFor(l.job.before.asset) : null;
+      body.append(resultView(outs, before, l.job.prompt, beforeFull, mask));
     } catch (e) { card.remove(); }
   }
 
@@ -1085,7 +1108,8 @@
       const firstIn = inp && inp.image_assets && inp.image_assets[0];
       if (firstIn) { const bu = await assetUrls(firstIn).catch(() => ({})); beforeUrl = bu.preview || null; beforeFull = bu.full || null; }
       body.textContent = '';
-      body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt, beforeFull));
+      const mask = firstIn ? await maskUrlFor(firstIn) : null;
+      body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt, beforeFull, mask));
       if (inp && inp.prompt) body.append(h('div', { class: 'prompt', text: inp.prompt }));
       const meta = [inp && inp.model, inp && inp.tier, task && fmtDate(task.created_at)].filter(Boolean).join(' · ');
       if (meta) body.append(h('div', { class: 'muted', text: meta }));
