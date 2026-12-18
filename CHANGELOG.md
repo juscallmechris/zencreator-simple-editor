@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.2 — 2026-12-18
+- **Fix:** editing a transparent result (for example "Edit this result" after Remove background) sent the transparent image as is, so the model saw mostly empty pixels and invented a new person and scene. Photos already on ZenCreator are now checked once before an edit; if transparent, a copy flattened onto white is uploaded and used, with the cutout note and the Transparent PNG button, like uploaded cutouts.
+- The BEFORE side of the slider sits on a checkerboard, so a transparent original no longer shows the result through it.
+
 ## 1.14.1 — 2026-12-18
 - Plastic gloss: the oiled-skin section now applies only to skin that's already visible, and says clothing stays on and covers exactly what it covers now (Seedream was still undressing the subject).
 

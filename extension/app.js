@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.14.1';
+  const VERSION = '1.14.2';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -199,6 +199,21 @@
     const name = (f.name || 'image').replace(/\.[^.]+$/, '') + '-white.png';
     return { file: new File([blob], name, { type: 'image/png' }), cutout: true };
   }
+  // A photo already on ZenCreator (for example a background-removal result picked with "Edit this result")
+  // is checked once too. If it is transparent, a flattened copy is uploaded and used instead.
+  async function checkAsset(it) {
+    try {
+      const u = await assetUrls(it.id);
+      const src = u.full || u.preview;
+      if (!src) return;
+      const blob = await fetchBlob(src);
+      const r = await prepFile(new File([blob], 'photo.png', { type: blob.type || 'image/png' }));
+      if (!r.cutout) return;
+      it.id = await uploadAsset(r.file);
+      it.cutout = true;
+      it.mask = URL.createObjectURL(blob);
+    } catch (e) { /* leave it as it is */ } finally { it.checked = true; }
+  }
   // Put the cutout's own transparency back onto a result (same framing, scaled to the result's size).
   async function reapplyMask(resultUrl, maskUrl) {
     const [r, m] = await Promise.all([fetchBlob(resultUrl), fetchBlob(maskUrl)].map((p) => p.then((x) => createImageBitmap(x))));
@@ -381,7 +396,7 @@
   @keyframes s{to{transform:rotate(360deg)}}
   .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;cursor:ew-resize;-webkit-user-select:none;-webkit-touch-callout:none;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px;user-select:none;touch-action:pan-y}
   .ba img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
-  .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none}
+  .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px}
   .ba .line{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none;will-change:transform}
   .ba .knob{position:absolute;top:50%;left:-17px;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:#fff;color:#222;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.5)}
   .ba .lbl{position:absolute;top:8px;font-size:11px;font-weight:700;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:6px;pointer-events:none}
@@ -693,7 +708,8 @@
     const ids = (d && Array.isArray(d.assets) ? d.assets : []).filter((id) => typeof id === 'string' && UUID.test(id));
     if (ids.length && !inputs.length) {
       ids.forEach((id) => {
-        const it = { kind: 'asset', id, url: null, cutout: Array.isArray(d.cutouts) && d.cutouts.includes(id) };
+        const cut = Array.isArray(d.cutouts) && d.cutouts.includes(id);
+        const it = { kind: 'asset', id, url: null, cutout: cut, checked: cut };
         inputs.push(it);
         assetUrls(id).then((u) => { it.url = u.preview || u.full || null; renderThumbs(); }).catch(() => {});
       });
@@ -716,6 +732,8 @@
     busy = true; updateGo(); showMsg(editMsg, '');
     const snapshot = inputs.slice();
     await Promise.all(snapshot.map((it) => it.prep).filter(Boolean));
+    await Promise.all(snapshot.filter((it) => it.kind === 'asset' && !it.checked).map(checkAsset));
+    renderThumbs();
     const text = buildPrompt();
     const unlimited = ['GENERAL_NSFW', 'SEEDREAM_4_5', 'FLUX_KLEIN_LORA'].includes(effModel());
     if (!unlimited && text.length > 5000) {
@@ -732,7 +750,7 @@
         // Keep the photo in the editor as an uploaded asset: the next tweak reuses it and it survives a reload.
         // A cutout keeps its original (transparent) file as the mask, for "Transparent PNG" on results.
         if (it.cutout) it.mask = it.url;
-        it.kind = 'asset'; it.id = id; delete it.file; delete it.sendFile; delete it.prep;
+        it.kind = 'asset'; it.id = id; it.checked = true; delete it.file; delete it.sendFile; delete it.prep;
       }
       saveDraft();
       const input = {
