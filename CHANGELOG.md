@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.4 — 2026-12-18
+- **Fix:** Plastic gloss swapped an outdoor pier for a luxury room, and jewelry sparkle added watches. The prompt no longer says "luxury editorial image" or lists furniture and decor to gloss; it says to keep the exact same location and background (outdoors stays outdoors, same sky and water) and to add no objects, rooms or scenery.
+- Jewelry sparkle no longer lists item types: it applies only to jewelry already in the photo and says never to add jewelry, watches or accessories (bare wrists, ears and necks stay bare).
+
 ## 1.15.3 — 2026-12-18
 - **Stronger jewelry sparkle:** the rule is now marked required and asks for mirror-bright metal, facets on any stones and several four-point star glints on each piece, obvious at first glance (plain gold chains get glints on their highlights too). In Plastic gloss it moved up, right after the main gloss section, so the model weighs it more. Two minor lines were trimmed to stay under 5,000 characters.
 
