@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.15.3 — 2026-12-18
+- **Stronger jewelry sparkle:** the rule is now marked required and asks for mirror-bright metal, facets on any stones and several four-point star glints on each piece, obvious at first glance (plain gold chains get glints on their highlights too). In Plastic gloss it moved up, right after the main gloss section, so the model weighs it more. Two minor lines were trimmed to stay under 5,000 characters.
+
 ## 1.15.2 — 2026-12-18
 - **Fix:** Plastic gloss's clothing section (1.15.1) listed garment types, and on photos without clothes the model added them. It now restyles only clothing already in the photo, and says never to add, invent or complete clothing, shoes or accessories: bare skin stays bare.
 

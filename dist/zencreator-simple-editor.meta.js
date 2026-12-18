@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         ZenCreator Simple Editor
-// @version      1.15.2
+// @version      1.15.3
 // @description  A clean, one-screen interface for ZenCreator's Image Editor: upload, describe, edit, compare, download, history.
 // @match        https://zencreator.pro/*
 // @match        https://app.zencreator.pro/*
