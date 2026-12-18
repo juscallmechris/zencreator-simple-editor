@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.5 — 2026-12-18
+- **Fix (iPhone):** big photos (iPhone cutouts are often 24–48 MP) were too large for Safari's canvas, so the transparency check failed silently and the cutout was sent with its hidden background. Photos are now scaled to 12 MP for the check and the white copy, and a failed check warns before spending credits.
+- **Stronger Plastic gloss:** it now says the gloss must be strong and obvious on skin and clothing alike, and the "keep 50% of pixels unchanged" target (which fought the effect) is replaced by keeping geometry aligned.
+- The version number shows next to "Image Editor", so screenshots show which version ran.
+
 ## 1.14.4 — 2026-12-18
 - Cutout rule is now also added when you've hand-edited the full prompt (before, editing the full prompt dropped it, so the model could add a room behind a cutout).
 - Every non-JPEG photo is checked for transparency, not only ones labelled PNG/WebP (iOS can hand over files without a type).
