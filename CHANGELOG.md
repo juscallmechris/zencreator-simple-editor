@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.1 — 2026-12-18
+- **Plastic gloss on clothes:** new CLOTHING section turns every garment (tops, pants, shorts, sweats, shoes, belts, bags) into high-shine wet-look latex/vinyl with mirror streaks along folds, keeping its color, print, logos and shape. The clothing rule now says garments stay on with the same cut and coverage, and only their finish changes. Removed lines that kept fabric matte ("preserve underlying textures", "no new materials").
+- Trimmed repeated text (intensity list, final summary, a reference to a reference image that isn't sent) to stay under ZenCreator's 5,000-character limit.
+
 ## 1.15.0 — 2026-12-18
 - **Jewelry sparkle** (new switch, on by default, works with any style or none): if the photo has jewelry, chains, pendants, earrings, rings, watches and grills glisten with polished metal, brilliant diamond facets and crisp four-point star glints, without adding or moving any piece. Plastic gloss's own jewelry section is replaced by the same rule.
 - Shorter cutout and jewelry rules, so Plastic gloss with a cutout still leaves about 200 characters for what you type.
