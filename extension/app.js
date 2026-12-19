@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.15.4';
+  const VERSION = '1.16.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -108,13 +108,13 @@
   // to go back to none. To add a style later, add an entry with id, label, note and text (the full prompt);
   // whatever is typed in the box is added after it as an ADDITIONAL REQUEST.
   // Jewelry sparkle (on by default, any style): diamond glisten with star glints, as in the reference photos.
-  const JEWELRY_NOTE = 'JEWELRY SPARKLE — ONLY JEWELRY ALREADY VISIBLE, REQUIRED\n\nAny jewelry already in the photo must visibly sparkle: mirror-bright polished metal, brilliant facets on any stones, and several crisp four-point star glints on its brightest highlights, obvious at first glance. Keep each piece\'s shape, size and position. Never add jewelry, watches or accessories; bare wrists, ears and necks stay bare.';
+  const JEWELRY_NOTE = 'JEWELRY SPARKLE — SKIP IF THERE IS NO JEWELRY\n\nIf the subject wears no jewelry, ignore this section and add nothing. Otherwise make only the existing pieces sparkle: mirror-bright metal, brilliant facets on any stones, and crisp four-point star glints sitting on the metal or stones themselves, never floating in the air, sky or background. Never add jewelry or accessories; bare wrists, ears and necks stay bare.';
   const STYLES = [
     { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
-    { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT.replace('{JEWELRY}', JEWELRY_NOTE) },
+    { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
   ];
   const styleOf = (id) => STYLES.find((x) => x.id === id) || null;
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '', sparkle: true };
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '' };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
@@ -495,6 +495,8 @@
   // ---------- Edit view ----------
   // inputs: [{kind:'file', file, url} | {kind:'asset', id, url}]
   let inputs = [];
+  let sparkleOn = false;
+  const sparkleOff = () => { sparkleOn = false; if (typeof chkSparkle !== 'undefined') chkSparkle.checked = false; };
   let busy = false;
   const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { addFiles(e.target.files); e.target.value = ''; } });
   const thumbs = h('div', { class: 'thumbs' });
@@ -510,6 +512,7 @@
   });
 
   function addFiles(list) {
+    sparkleOff();
     for (const f of [...list]) {
       if (!f.type.startsWith('image/')) continue;
       const it = { kind: 'file', file: f, url: URL.createObjectURL(f) };
@@ -519,6 +522,7 @@
     renderThumbs();
   }
   function addAsset(id, url) {
+    sparkleOff();
     inputs.push({ kind: 'asset', id, url });
     renderThumbs();
   }
@@ -606,11 +610,12 @@
     h('div', { class: 'muted', text: 'Muscle type (optional, makes the subject more muscular)' }), typeChips,
     h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
     h('div', { class: 'muted', text: 'Chest hair' }), hairChips];
-  const chkSparkle = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.sparkle = chkSparkle.checked; saveSettings(); updateGo(); } });
-  chkSparkle.checked = settings.sparkle !== false;
+  // Off by default and turned off again for every new photo: any jewelry wording makes the model add
+  // jewelry to photos that have none, so the text is only sent when you switch this on for a photo with jewelry.
+  const chkSparkle = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { sparkleOn = chkSparkle.checked; updateGo(); } });
   const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
     h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote,
-    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · chains, earrings, grills and rings glisten with star glints (only if the photo has jewelry)' }))),
+    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
     ...defaultBits,
     promptDetails);
   renderStyle();
@@ -636,7 +641,7 @@
     if (bgMode()) return BG_TEXT;
     if (!settings.style) return typed;
     const st = styleOf(settings.style);
-    if (st && st.text) return st.text + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
+    if (st && st.text) return st.text.replace('{JEWELRY}\n\n', sparkleOn && !bgMode() ? JEWELRY_NOTE + '\n\n' : '') + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     const lines = muscleLines();
     const req = [typed, ...lines].filter(Boolean);
     if (!settings.strict) return req.join('\n\n');
@@ -653,7 +658,7 @@
   const hasCutout = () => inputs.some((it) => it.cutout);
   // The cutout rule is added to every prompt sent with a cutout, also a hand-edited full prompt.
   const withCutout = (t) => (t && hasCutout() && !bgMode() && t.indexOf('CUTOUT BACKGROUND') < 0 ? t + '\n\n' + CUTOUT_NOTE : t);
-  const withSparkle = (t) => (t && settings.sparkle !== false && !bgMode() && t.indexOf('JEWELRY SPARKLE') < 0 ? t + '\n\n' + JEWELRY_NOTE : t);
+  const withSparkle = (t) => (t && sparkleOn && !bgMode() && t.indexOf('JEWELRY SPARKLE') < 0 ? t + '\n\n' + JEWELRY_NOTE : t);
   const buildPrompt = () => withCutout(withSparkle(customFull != null ? customFull.trim() : builtPrompt()));
   // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
   const userPart = (t) => {

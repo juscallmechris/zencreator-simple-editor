@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0 — 2026-12-19
+- **Jewelry sparkle is off by default and turns off for every new photo.** Any jewelry wording in the prompt, even "only if present", made the model add bracelets and watches and float star glints in the sky on photos without jewelry. Now no jewelry text is sent at all unless you switch Jewelry sparkle on for a photo that has jewelry (Plastic gloss included).
+- When on, the rule says glints sit on the metal or stones themselves, never in the air or background.
+
 ## 1.15.4 — 2026-12-18
 - **Fix:** Plastic gloss swapped an outdoor pier for a luxury room, and jewelry sparkle added watches. The prompt no longer says "luxury editorial image" or lists furniture and decor to gloss; it says to keep the exact same location and background (outdoors stays outdoors, same sky and water) and to add no objects, rooms or scenery.
 - Jewelry sparkle no longer lists item types: it applies only to jewelry already in the photo and says never to add jewelry, watches or accessories (bare wrists, ears and necks stay bare).
