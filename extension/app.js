@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.16.2';
+  const VERSION = '1.16.3';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -103,7 +103,7 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
   // Second prompt style, separate from the default (muscle) prompt: the full Plastic-Gloss style transfer.
-  const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nGive the uploaded photograph an ultra-hyperreal, intense, plastic-like reflectivity. Same photo, same place: this is style transfer, not scene generation.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Keep every garment on with the same cut, fit, color, print and coverage: never remove, open, unbutton or shorten clothing, and never reveal more skin. Only its material finish changes (see CLOTHING). Never add garments. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, and all object positions. Keep the exact same location and background, pixel for pixel in layout; never replace, relocate or restyle the setting.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Keep geometry aligned for Photoshop Auto-Align; only the surface finish changes. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form. The gloss must be strong and obvious at first glance on skin and clothing alike, with wet, mirror-like highlights wherever light hits. A subtle effect is a failure.\n\n{JEWELRY}\n\nSKIN & BODY — ONLY SKIN ALREADY VISIBLE\n\nClothing stays on and covers exactly what it covers now. Create intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nCLOTHING — ONLY GARMENTS ALREADY WORN\n\nRestyle only clothing already in the photo into high-shine wet-look latex or vinyl: glassy surface, bright mirror streaks along folds and seams, deep glossy shadows. Keep the fabric's structure: open weaves, mesh, holes and see-through areas stay open and see-through, only glossier. Treat thick, soft, knit and white or light-colored fabric exactly the same: it must read as smooth glossy vinyl with strong highlights across its whole surface, not as cotton with a few streaks. Keep its color, print, logos and shape. Never add, invent or complete clothing, shoes or accessories; bare skin stays bare.\n\nOBJECTS & ENVIRONMENT — ONLY WHAT IS ALREADY THERE\n\nGive surfaces already in the photo a coherent glossy finish without changing what or where they are. Add nothing new.\n\nLIGHTING, COLOR & DETAIL\n\nIntensify the existing light like strong studio strobes: sharp specular points, luminous edge reflections, controlled bloom, deep blacks, separated midtones. Rich, vivid original colors, warm skin highlights, crisp micro-contrast; resolve pores, hairs and edges. No blown highlights, halos or flatness.\n\nINTENSITY\n\nGloss, reflectivity, wet look and CGI polish 10/10 on skin and clothing; contrast, detail and color 9/10.\n\nUNIVERSAL APPLICABILITY\n\nSkip anything that does not apply to this image. Add nothing that is not already present. Keep the background intact.\n\nFINAL RESULT\n\nAn intensely reflective, liquid-glass, CGI-polished editorial photo of the same person, pose, clothing and scene, with glossy skin, and glossy clothes only where clothes were already worn.";
+  const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nGive the uploaded photograph an ultra-hyperreal, intense, plastic-like reflectivity. Same photo, same place, same colors: this is style transfer, not scene generation. Never change the color of anything.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Keep every garment on with the same cut, fit, color, print and coverage: never remove, open, unbutton or shorten clothing, and never reveal more skin. Only its material finish changes (see CLOTHING). Never add garments. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, and all object positions. Keep the exact same location and background, pixel for pixel in layout; never replace, relocate or restyle the setting.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Keep geometry aligned for Photoshop Auto-Align; only the surface finish changes. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form. The gloss must be strong and obvious at first glance on skin and clothing alike, with wet, mirror-like highlights wherever light hits. A subtle effect is a failure.\n\n{JEWELRY}\n\nSKIN & BODY — ONLY SKIN ALREADY VISIBLE\n\nClothing stays on and covers exactly what it covers now. Create intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nCLOTHING — ONLY GARMENTS ALREADY WORN\n\nRestyle only clothing already in the photo into high-shine wet-look latex or vinyl: glassy surface, bright mirror streaks along folds and seams, deep glossy shadows. Keep the fabric's structure: open weaves, mesh, holes and see-through areas stay open and see-through, only glossier. Treat thick, soft, knit and white or light-colored fabric exactly the same: it must read as smooth glossy vinyl with strong highlights across its whole surface, not as cotton with a few streaks. Keep its color, print, logos and shape. Never add, invent or complete clothing, shoes or accessories; bare skin stays bare.\n\nOBJECTS & ENVIRONMENT — ONLY WHAT IS ALREADY THERE\n\nGive surfaces already in the photo a coherent glossy finish without changing what or where they are. Add nothing new.\n\nLIGHTING, COLOR & DETAIL\n\nIntensify the existing light like strong studio strobes: sharp specular points, luminous edge reflections, controlled bloom, deep blacks, separated midtones. Rich, vivid original colors, warm skin highlights, crisp micro-contrast; resolve pores, hairs and edges. No blown highlights, halos or flatness.\n\nINTENSITY\n\nGloss, reflectivity, wet look and CGI polish 10/10 on skin and clothing; contrast, detail and color 9/10.\n\nUNIVERSAL APPLICABILITY\n\nSkip anything that does not apply to this image. Add nothing that is not already present. Keep the background intact.\n\nFINAL RESULT\n\nAn intensely reflective, liquid-glass, CGI-polished editorial photo of the same person, pose, clothing and scene, with glossy skin, and glossy clothes only where clothes were already worn.";
   // Prompt styles. None is picked by default: what you type is sent as is. Tap a style to use it, tap it again
   // to go back to none. To add a style later, add an entry with id, label, note and text (the full prompt);
   // whatever is typed in the box is added after it as an ADDITIONAL REQUEST.
@@ -511,8 +511,17 @@
     if (fs.length) { e.preventDefault(); addFiles(fs); }
   });
 
+  // Photos kept from the last edit (or restored after a reload) are replaced, not added to, when you
+  // pick a new photo. Otherwise the old photo would silently ride along as the base of the next edit.
+  function dropKept() {
+    if (inputs.length && inputs.every((it) => it.kept)) {
+      inputs.forEach((it) => { if (it.kind === 'file') URL.revokeObjectURL(it.url); });
+      inputs = [];
+    }
+  }
   function addFiles(list) {
     sparkleOff();
+    dropKept();
     for (const f of [...list]) {
       if (!f.type.startsWith('image/')) continue;
       const it = { kind: 'file', file: f, url: URL.createObjectURL(f) };
@@ -701,11 +710,12 @@
   const optSummary = h('div', { class: 'muted' });
 
   const goBtn = h('button', { class: 'btn primary', onclick: () => go() });
+  const multiNote = h('div', { class: 'err', hidden: true });
   const editMsg = h('div', { hidden: true });
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
   const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo and prompt from the editor', onclick: () => clearEditor() });
-  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
 
   function estimate() {
     const per = costPerImage(effModel(), effTier());
@@ -722,6 +732,8 @@
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === effModel());
     optSummary.textContent = (bgMode() ? 'Remove background → transparent · ' : '') + (m ? m[1] : effModel()) + ' · ' + effTier() + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
     clearBtn.hidden = !inputs.length && !prompt.value.trim();
+    multiNote.hidden = inputs.length < 2;
+    multiNote.textContent = inputs.length + ' photos are attached and will be sent together' + (settings.batch ? ' (edited one by one).' : ': the model combines them into one picture. Tap ✕ on any photo you did not mean to send.');
     const bg = bgMode();
     chipBtns.forEach((b, i) => b.classList.toggle('on', QUICK[i][1] === BG_TEXT && bg));
     bgNote.hidden = !bg;
@@ -747,7 +759,7 @@
       ids.forEach((id) => {
         const cut = Array.isArray(d.cutouts) && d.cutouts.includes(id);
         const known = cut || !!maskIdFor(id);
-        const it = { kind: 'asset', id, url: null, cutout: known, checked: known };
+        const it = { kind: 'asset', id, url: null, cutout: known, checked: known, kept: true };
         inputs.push(it);
         assetUrls(id).then((u) => { it.url = u.preview || u.full || null; renderThumbs(); }).catch(() => {});
       });
@@ -800,6 +812,7 @@
         }
         it.kind = 'asset'; it.id = id; it.checked = true; delete it.file; delete it.sendFile; delete it.prep;
       }
+      snapshot.forEach((it) => { it.kept = true; });
       saveDraft();
       const input = {
         image_assets: ids,
@@ -819,7 +832,7 @@
       });
       const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
       if (!gid) throw new ApiError('Edit started, but no id came back. Check History in a minute.', 0);
-      const job = { id: gid, prompt: text, model: effModel(), before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
+      const job = { id: gid, n: ids.length, prompt: text, model: effModel(), before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
       const pend = lsGet(LS.pending, []);
       pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
       startJob(job, snapshot[0].url, snapshot[0].mask || null);
@@ -837,6 +850,7 @@
     const body = h('div', { class: 'wrap', style: 'gap:10px' });
     const card = h('div', { class: 'job' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: job.prompt }), status),
+      job.n ? h('div', { class: job.n > 1 ? 'err' : 'muted', text: job.n + (job.n > 1 ? ' photos sent together' : ' photo sent') }) : null,
       body);
     jobs.prepend(card);
     let tries = 0;
@@ -1137,8 +1151,14 @@
       body.textContent = '';
       const mask = firstIn ? await maskUrlFor(firstIn) : null;
       body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt, beforeFull, mask));
+      const sentIds = (inp && Array.isArray(inp.image_assets)) ? inp.image_assets : [];
+      if (sentIds.length) {
+        const strip = h('div', { class: 'thumbs', style: 'justify-content:flex-start' });
+        body.append(h('div', { class: sentIds.length > 1 ? 'err' : 'muted', text: 'Photos sent with this edit: ' + sentIds.length + (sentIds.length > 1 ? ' (they were combined)' : '') }), strip);
+        sentIds.forEach((id) => { const im = h('img', { alt: '' }); strip.append(h('div', { class: 'thumb' }, im)); assetUrls(id).then((u) => { im.src = u.preview || u.full || ''; }).catch(() => {}); });
+      }
       if (inp && inp.prompt) body.append(h('div', { class: 'prompt', text: inp.prompt }));
-      const meta = [inp && inp.model, inp && inp.tier, task && fmtDate(task.created_at)].filter(Boolean).join(' · ');
+      const meta = [inp && inp.model, inp && inp.tier, inp && inp.batch_mode ? 'batch' : null, task && fmtDate(task.created_at)].filter(Boolean).join(' · ');
       if (meta) body.append(h('div', { class: 'muted', text: meta }));
     } catch (e) {
       body.textContent = '';

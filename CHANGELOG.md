@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.3 — 2026-12-19
+- **No hidden extra photos:** the photo kept from your last edit is now replaced (not added to) when you pick a new photo, so an old photo can't ride along as the base of the next edit. Adding a second photo on purpose still works, and a red note says how many photos will be sent together.
+- Each edit card shows how many photos were sent, and a History result lists every photo that was sent with it.
+- Plastic gloss: "same colors; never change the color of anything" (olive shorts had turned black).
+
 ## 1.16.2 — 2026-12-19
 - **Fix:** an indoor photo came back on a boat at sea. 1.15.4 added "an outdoor scene stays outdoors with the same sky, water and structures", and naming sky and water primed the model to paint them in. All place and object nouns are gone from Plastic gloss and the cutout rule (also "rooms, scenery, furniture, decor"); they now just say keep the same location and background and add nothing new.
 - Mesh, open weaves, holes and see-through fabric stay open and see-through, only glossier, instead of turning into solid vinyl.
