@@ -2,6 +2,7 @@
 
 ## 1.16.1 — 2026-12-19
 - Plastic gloss: thick, soft, knit and white or light-colored fabric now gets the same full vinyl treatment as thin fabric (a white hoodie only got a few streaks while red shorts went full vinyl). No garment types are named, so nothing new is primed.
+- Shortened the lighting, color and "universal" sections (same meaning) so Plastic gloss with a cutout and Jewelry sparkle on still leaves about 400 characters for your own text. The universal section no longer mentions jewelry.
 
 ## 1.16.0 — 2026-12-19
 - **Jewelry sparkle is off by default and turns off for every new photo.** Any jewelry wording in the prompt, even "only if present", made the model add bracelets and watches and float star glints in the sky on photos without jewelry. Now no jewelry text is sent at all unless you switch Jewelry sparkle on for a photo that has jewelry (Plastic gloss included).
