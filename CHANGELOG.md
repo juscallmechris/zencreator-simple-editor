@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.2 — 2026-12-19
+- **Fix:** an indoor photo came back on a boat at sea. 1.15.4 added "an outdoor scene stays outdoors with the same sky, water and structures", and naming sky and water primed the model to paint them in. All place and object nouns are gone from Plastic gloss and the cutout rule (also "rooms, scenery, furniture, decor"); they now just say keep the same location and background and add nothing new.
+- Mesh, open weaves, holes and see-through fabric stay open and see-through, only glossier, instead of turning into solid vinyl.
+
 ## 1.16.1 — 2026-12-19
 - Plastic gloss: thick, soft, knit and white or light-colored fabric now gets the same full vinyl treatment as thin fabric (a white hoodie only got a few streaks while red shorts went full vinyl). No garment types are named, so nothing new is primed.
 - Shortened the lighting, color and "universal" sections (same meaning) so Plastic gloss with a cutout and Jewelry sparkle on still leaves about 400 characters for your own text. The universal section no longer mentions jewelry.
