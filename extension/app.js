@@ -4,11 +4,11 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.13.1';
+  const VERSION = '1.17.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
-    draft: 'zcse.draft', last: 'zcse.lastResult',
+    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks',
   };
   const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
 
@@ -103,10 +103,12 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const getKey = () => lsGet(LS.key, '') || '';
   // Second prompt style, separate from the default (muscle) prompt: the full Plastic-Gloss style transfer.
-  const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nTransform the uploaded photograph into an ultra-hyperreal luxury editorial image with intense, plastic-like reflectivity. Match the reference image's liquid-glass, lacquered, wet-look, CGI-polished finish. This is style transfer, not scene generation.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, environment, architecture, background geometry, and all object positions.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Prioritize Photoshop Auto-Align compatibility and target at least 50% unchanged, pixel-consistent content wherever technically feasible. Generative editing cannot guarantee exact pixel alignment; verify with pixel-based comparison when available. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form.\n\nSKIN & BODY — IF PRESENT\n\nCreate intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nOBJECTS & ENVIRONMENT — IF PRESENT\n\nExtend coherent plastic-gloss rendering to suitable surrounding surfaces. Give furniture a polished lacquer-like sheen; architectural panels controlled enamel-like reflections; metals brilliant chrome-like highlights; decorative items luxury product-photography sparkle; wood, stone, and glass heightened but recognizable reflections. Preserve their underlying textures, forms, locations, and construction. Do not add new objects or scenery.\n\nLIGHTING & HDR\n\nIntensify existing light direction as if photographed with powerful commercial studio strobes. Add sharp, concentrated specular points, luminous edge reflections, controlled highlight bloom, deep dense blacks, textured shadows, and strongly separated midtones. Make illuminated surfaces appear dimensional and sculpted. Avoid blown highlights, muddy blacks, halos, flatness, and displaced shadows.\n\nCOLOR & DETAIL\n\nUse rich, vivid yet recognizable original colors, refined saturation, warm luminous skin highlights, clean near-white reflections, dramatic HDR tonal separation, and crisp micro-contrast. Resolve visible pores, hairs, material texture, edges, and metallic detail. Avoid artificial sharpening artifacts, noisy texture, waxy blur, or indiscriminate smoothing.\n\nJEWELRY — ONLY IF PRESENT\n\nEnhance existing metal shine, gemstone facets, diamond-like brilliance, and tiny controlled sparkle glints. Preserve original shapes and positions. Never invent accessories or stones.\n\nINTENSITY TARGETS\n\nPlastic-gloss 10/10; specular reflectivity 10/10; wet-look luminosity 10/10; cinematic contrast 9/10; micro-detail 9/10; color richness 9/10; CGI polish 10/10.\n\nUNIVERSAL APPLICABILITY\n\nIgnore instructions that do not apply to the submitted image. Do not introduce people, muscles, jewelry, architecture, objects, or materials not already present. Preserve original content, form, and geometry. Keep the background intact unless explicitly instructed otherwise.\n\nFINAL RESULT\n\nDeliver an intensely reflective, liquid-glass, CGI-polished luxury editorial photograph with vivid color, bold contrast, brilliant specular highlights, realistic details, and cohesive full-scene gloss. Preserve the original image's identity, composition, and contents. Enhance the finish; never reinvent the scene.";
+  const GLOSS_PROMPT = "MASTER PLASTIC-GLOSS STYLE TRANSFER\n\nOBJECTIVE\n\nTransform the uploaded photograph into an ultra-hyperreal image with intense, plastic-like reflectivity. This is style transfer, not scene generation.\n\nSTRICT SOURCE PRESERVATION — HIGHEST PRIORITY\n\nTreat the uploaded photograph as the authoritative source. Preserve subject identity, face, expression, skin tone, anatomy, proportions, pose, and silhouette. Keep the subject's clothing exactly as it is in the photo, adding or removing nothing. Preserve camera angle, perspective, framing, crop, aspect ratio, original dimensions, scale, composition, environment, architecture, background geometry, and all object positions.\n\nDo not crop, rotate, resize, move, distort, replace, reconstruct, or redesign any element. Limit modifications to surface reflectivity, lighting, color, contrast, and detail. Prioritize Photoshop Auto-Align compatibility and target at least 50% unchanged, pixel-consistent content wherever technically feasible. If an enhancement changes geometry or identity, omit it.\n\nSIGNATURE LIQUID-GLASS AESTHETIC — CRITICAL\n\nMake suitable existing surfaces look coated in clear, highly reflective lacquer: exaggerated gloss, smooth mirror-like light streaks, intense specular reflections, dramatic dimensionality, and premium CGI-enhanced realism. The look should be boldly plasticized, reflective, saturated, ultra-sharp, expensive, and commercially finished, not softly retouched or matte. Keep surfaces and objects recognizable; change their apparent finish, not their physical form.\n\nSKIN & BODY — IF PRESENT\n\nCreate intensely luminous, freshly oiled, almost liquid-coated skin. Add concentrated near-white specular highlights across illuminated areas, bronze-toned reflections, glossy edge highlights, and deep sculpted shadows. Emphasize existing contours and muscle separation with lighting, localized contrast, and dodge-and-burn only. Preserve pores, natural markings, facial features, and anatomical accuracy. Never invent veins, enlarge muscles, reshape the body, or alter identity.\n\nOBJECTS & ENVIRONMENT — IF PRESENT\n\nExtend coherent plastic-gloss rendering to suitable surrounding surfaces. Preserve their underlying textures, forms, locations, and construction. Do not add new objects or scenery.\n\nLIGHTING & HDR\n\nIntensify existing light direction as if photographed with powerful commercial studio strobes. Add sharp, concentrated specular points, luminous edge reflections, controlled highlight bloom, deep dense blacks, textured shadows, and strongly separated midtones. Make illuminated surfaces appear dimensional and sculpted. Avoid blown highlights, muddy blacks, halos, flatness, and displaced shadows.\n\nCOLOR & DETAIL\n\nUse rich, vivid yet recognizable original colors, refined saturation, warm luminous skin highlights, clean near-white reflections, dramatic HDR tonal separation, and crisp micro-contrast. Resolve visible pores, hairs, material texture, edges, and metallic detail. Avoid artificial sharpening artifacts, noisy texture, waxy blur, or indiscriminate smoothing.\n\n{JEWELRY}\n\nINTENSITY TARGETS\n\nPlastic-gloss 10/10; specular reflectivity 10/10; wet-look luminosity 10/10; cinematic contrast 9/10; micro-detail 9/10; color richness 9/10; CGI polish 10/10.\n\nUNIVERSAL APPLICABILITY\n\nIgnore instructions that do not apply to the submitted image. Do not introduce anything not already present. Preserve original content, form, and geometry. Keep the background intact unless explicitly instructed otherwise.\n\nFINAL RESULT\n\nDeliver an intensely reflective, liquid-glass, CGI-polished editorial photograph with vivid color, bold contrast, brilliant specular highlights, realistic details, and cohesive full-scene gloss. Preserve the original image's identity, composition, and contents. Enhance the finish; never reinvent the scene.";
   // Prompt styles. None is picked by default: what you type is sent as is. Tap a style to use it, tap it again
   // to go back to none. To add a style later, add an entry with id, label, note and text (the full prompt);
   // whatever is typed in the box is added after it as an ADDITIONAL REQUEST.
+  // Jewelry sparkle (on by default, any style): diamond glisten with star glints, as in the reference photos.
+  const JEWELRY_NOTE = 'JEWELRY SPARKLE — SKIP IF THERE IS NO JEWELRY\n\nIf the subject wears no jewelry, ignore this section and add nothing. Otherwise make only the existing pieces sparkle: mirror-bright metal, brilliant facets on any stones, and crisp four-point star glints sitting on the metal or stones themselves, never floating in the air, sky or background. Never add jewelry or accessories; bare wrists, ears and necks stay bare.';
   const STYLES = [
     { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
     { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
@@ -173,6 +175,81 @@
     assetCache.set(id, p);
     p.catch(() => assetCache.delete(id));
     return p;
+  }
+
+  // ---------- cutouts (photos with a transparent background) ----------
+  // Image models read only the colour pixels of a PNG and ignore transparency, so a cutout's hidden
+  // original background (still stored under the transparent area) comes back. Cutouts are flattened
+  // onto plain white before upload, and the prompt says to keep that background plain.
+  const CUTOUT_NOTE = 'CUTOUT BACKGROUND\n\nThe subject is on a plain white background. Keep it plain, empty white.';
+  async function prepFile(f) {
+    // JPEG has no transparency. Everything else is decoded and checked (iOS can hand over files with no type).
+    if (/jpe?g/i.test(f.type || '')) return { file: f, cutout: false };
+    const bmp = await createImageBitmap(f);
+    // iPhone Safari can't draw canvases over about 16 megapixels (big iPhone photos are 24–48 MP),
+    // so large photos are scaled down to 12 MP for the check and the flattened copy.
+    const k = Math.min(1, Math.sqrt(12e6 / (bmp.width * bmp.height)));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let clear = 0, n = 0;
+    const step = Math.max(1, Math.floor(d.length / 4 / 200000)) * 4;
+    for (let i = 3; i < d.length; i += step) { n++; if (d[i] < 250) clear++; }
+    if (clear / n < 0.01) return { file: f, cutout: false };
+    g.globalCompositeOperation = 'destination-over';
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, c.width, c.height);
+    const blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('flatten failed'))), 'image/png'));
+    const name = (f.name || 'image').replace(/\.[^.]+$/, '') + '-white.png';
+    return { file: new File([blob], name, { type: 'image/png' }), cutout: true };
+  }
+  // A photo already on ZenCreator (for example a background-removal result picked with "Edit this result")
+  // is checked once too. If it is transparent, a flattened copy is uploaded and used instead.
+  async function checkAsset(it) {
+    try {
+      const u = await assetUrls(it.id);
+      let blob = null;
+      for (const src of [u.full, u.preview]) {
+        if (!src || blob) continue;
+        try { blob = await fetchBlob(src); } catch (e) { /* try the next link */ }
+      }
+      if (!blob) { it.unchecked = true; return; }
+      const r = await prepFile(new File([blob], 'photo.png', { type: blob.type || 'image/png' }));
+      if (!r.cutout) return;
+      const orig = it.id;
+      it.id = await uploadAsset(r.file);
+      setMask(it.id, orig);
+      it.cutout = true;
+      it.mask = URL.createObjectURL(blob);
+    } catch (e) { /* leave it as it is */ } finally { it.checked = true; }
+  }
+  // Which original (transparent) asset belongs to each flattened upload, so "Transparent PNG" also works
+  // after a reload and from History. Kept for the last 200 cutouts.
+  function setMask(flatId, maskId) {
+    const m = lsGet(LS.masks, {});
+    delete m[flatId]; m[flatId] = maskId;
+    const keys = Object.keys(m); if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => delete m[k]);
+    lsSet(LS.masks, m);
+  }
+  const maskIdFor = (flatId) => (flatId && lsGet(LS.masks, {})[flatId]) || null;
+  async function maskUrlFor(flatId) {
+    const id = maskIdFor(flatId);
+    if (!id) return null;
+    const u = await assetUrls(id).catch(() => ({}));
+    return u.full || null;
+  }
+  // Put the cutout's own transparency back onto a result (same framing, scaled to the result's size).
+  async function reapplyMask(resultUrl, maskUrl) {
+    const [r, m] = await Promise.all([fetchBlob(resultUrl), fetchBlob(maskUrl)].map((p) => p.then((x) => createImageBitmap(x))));
+    const c = document.createElement('canvas');
+    c.width = r.width; c.height = r.height;
+    const g = c.getContext('2d');
+    g.drawImage(r, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(m, 0, 0, r.width, r.height);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not build image'))), 'image/png'));
   }
 
   async function uploadAsset(file) {
@@ -312,8 +389,8 @@
   .tabs{display:flex;gap:4px;padding:8px 14px 0}
   .tab{flex:1;max-width:160px;background:none;border:0;color:#9a9caa;padding:10px;border-bottom:2px solid transparent;font:inherit;font-weight:600;cursor:pointer}
   .tab.on{color:#fff;border-color:#8b6cff}
-  main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
-  .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+  .wrap{width:100%;min-width:0;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
   button{font:inherit;cursor:pointer}
   .btn{background:#23252e;color:#ececf1;border:1px solid #30333e;border-radius:10px;padding:10px 14px;font-weight:600}
   .btn:hover{background:#2b2e39}
@@ -324,7 +401,7 @@
   .drop{border:1.5px dashed #3a3d4a;border-radius:14px;padding:18px;text-align:center;color:#9a9caa;cursor:pointer;background:#14151b}
   .drop.over{border-color:#8b6cff;background:#1a1730}
   .thumbs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  .thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#222}
+  .thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/12px 12px}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .thumb .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:24px;padding:0}
   .thumb .badge{position:absolute;left:3px;bottom:3px;font-size:10px;background:rgba(0,0,0,.7);border-radius:6px;padding:1px 5px}
@@ -343,10 +420,11 @@
   .job{background:#14151b;border:1px solid #262833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:#b14cff;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
-  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px;user-select:none;touch-action:pan-y}
-  .ba img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
-  .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none}
-  .ba .line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
+  .ba{position:relative;width:100%;border-radius:12px;overflow:hidden;cursor:ew-resize;-webkit-user-select:none;-webkit-touch-callout:none;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px;user-select:none;touch-action:pan-y}
+  .ba img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+  .ba .before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none;background:#2a2c35 repeating-conic-gradient(#3a3d48 0 25%,#2a2c35 0 50%) 0 0/20px 20px}
+  .ba .line{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none;will-change:transform}
+  .ba .knob{position:absolute;top:50%;left:-17px;width:36px;height:36px;margin-top:-18px;border-radius:50%;background:#fff;color:#222;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.5)}
   .ba .lbl{position:absolute;top:8px;font-size:11px;font-weight:700;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:6px;pointer-events:none}
   .zbtn{position:absolute;right:8px;bottom:8px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;padding:0}
   .viewer{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column}
@@ -357,7 +435,6 @@
   .zbar .btn.on{background:#7c5cff;border-color:#7c5cff}
   .zpct{font-size:13px;color:#ddd;font-variant-numeric:tabular-nums}
   .zhint{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#ccc;pointer-events:none;text-shadow:0 1px 3px #000}
-  .ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;padding:0;border:0}
   .outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
   .outs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
   .outs img.on{border-color:#8b6cff}
@@ -377,17 +454,17 @@
   const host = h('div', { id: 'zcse-host' });
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.append(h('style', { text: CSS }));
-  const fab = h('button', { class: 'fab', onclick: () => open(true), text: '✦ Simple editor' });
+  const fab = h('button', { class: 'fab', onclick: () => { try { sessionStorage.removeItem('zcse.stayOnSite'); } catch (e) {} open(true); }, text: '✦ Simple editor' });
   const root = h('div', { class: 'root' });
   shadow.append(fab, root);
 
   let tab = 'edit';
-  const title = h('div', { class: 'title', text: 'Image Editor' });
+  const title = h('div', { class: 'title' }, 'Image Editor', h('span', { style: 'font-weight:400;font-size:12px;color:#8d8f9c;margin-left:6px', text: 'v' + VERSION }));
   const credits = h('span', { class: 'credits', hidden: true });
   const tabEdit = h('button', { class: 'tab on', text: 'Edit', onclick: () => setTab('edit') });
   const tabHist = h('button', { class: 'tab', text: 'History', onclick: () => setTab('history') });
   const btnSettings = h('button', { class: 'btn ghost sm', title: 'Settings', 'aria-label': 'Settings', text: '⚙︎', onclick: () => showSettings() });
-  const btnSite = h('button', { class: 'btn sm', text: 'Full site', title: 'Back to the normal ZenCreator site', onclick: () => open(false) });
+  const btnSite = h('button', { class: 'btn sm', text: 'Full site', title: 'Back to the normal ZenCreator site', onclick: () => { try { sessionStorage.setItem('zcse.stayOnSite', '1'); } catch (e) {} open(false); } });
   root.append(
     h('header', null, title, credits, btnSettings, btnSite),
     h('div', { class: 'tabs' }, tabEdit, tabHist),
@@ -408,6 +485,9 @@
     main.scrollTop = 0;
   }
 
+  // Opens by itself only on the home page or the Image Editor, and not again in this tab after "Full site".
+  const editorPage = () => location.pathname === '/' || /image[-_]?edit/i.test(location.pathname);
+  const shouldAutoOpen = () => lsGet(LS.autoOpen, true) && editorPage() && !sessionStorage.getItem('zcse.stayOnSite');
   function open(on) {
     root.hidden = !on;
     fab.hidden = on;
@@ -418,6 +498,8 @@
   // ---------- Edit view ----------
   // inputs: [{kind:'file', file, url} | {kind:'asset', id, url}]
   let inputs = [];
+  let sparkleOn = false;
+  const sparkleOff = () => { sparkleOn = false; if (typeof chkSparkle !== 'undefined') chkSparkle.checked = false; };
   let busy = false;
   const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { addFiles(e.target.files); e.target.value = ''; } });
   const thumbs = h('div', { class: 'thumbs' });
@@ -432,14 +514,27 @@
     if (fs.length) { e.preventDefault(); addFiles(fs); }
   });
 
+  // Photos kept from the last edit (or restored after a reload) are replaced, not added to, when you
+  // pick a new photo. Otherwise the old photo would silently ride along as the base of the next edit.
+  function dropKept() {
+    if (inputs.length && inputs.every((it) => it.kept)) {
+      inputs.forEach((it) => { if (it.kind === 'file') URL.revokeObjectURL(it.url); });
+      inputs = [];
+    }
+  }
   function addFiles(list) {
+    sparkleOff();
+    dropKept();
     for (const f of [...list]) {
       if (!f.type.startsWith('image/')) continue;
-      inputs.push({ kind: 'file', file: f, url: URL.createObjectURL(f) });
+      const it = { kind: 'file', file: f, url: URL.createObjectURL(f) };
+      it.prep = prepFile(f).catch(() => { it.unchecked = true; return { file: f, cutout: false }; }).then((r) => { it.cutout = r.cutout; it.sendFile = r.file; renderThumbs(); return r; });
+      inputs.push(it);
     }
     renderThumbs();
   }
   function addAsset(id, url) {
+    sparkleOff();
     inputs.push({ kind: 'asset', id, url });
     renderThumbs();
   }
@@ -449,6 +544,7 @@
     inputs.forEach((it, i) => {
       thumbs.append(h('div', { class: 'thumb' },
         h('img', { src: it.url, alt: '' }),
+        it.cutout ? h('span', { class: 'badge', style: 'right:3px;left:auto', text: 'cutout' }) : null,
         i === 0 && inputs.length > 1 ? h('span', { class: 'badge', text: 'base' }) : null,
         h('button', { class: 'x', 'aria-label': 'Remove', text: '✕', onclick: (e) => {
           e.stopPropagation();
@@ -526,8 +622,12 @@
     h('div', { class: 'muted', text: 'Muscle type (optional, makes the subject more muscular)' }), typeChips,
     h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
     h('div', { class: 'muted', text: 'Chest hair' }), hairChips];
+  // Off by default and turned off again for every new photo: any jewelry wording makes the model add
+  // jewelry to photos that have none, so the text is only sent when you switch this on for a photo with jewelry.
+  const chkSparkle = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { sparkleOn = chkSparkle.checked; updateGo(); } });
   const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
     h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote,
+    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
     ...defaultBits,
     promptDetails);
   renderStyle();
@@ -553,7 +653,7 @@
     if (bgMode()) return BG_TEXT;
     if (!settings.style) return typed;
     const st = styleOf(settings.style);
-    if (st && st.text) return st.text + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
+    if (st && st.text) return st.text.replace('{JEWELRY}\n\n', sparkleOn && !bgMode() ? JEWELRY_NOTE + '\n\n' : '') + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     const lines = muscleLines();
     const req = [typed, ...lines].filter(Boolean);
     if (!settings.strict) return req.join('\n\n');
@@ -567,10 +667,15 @@
     const final = FINAL.replace('{EXCEPT}', muscle ? ' (other than the requested muscle changes)' : '');
     return [intro, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, INTENSITY + (muscle ? INTENSITY_MUSCLE : ''), STRICT, final].join('\n\n');
   }
-  const buildPrompt = () => (customFull != null ? customFull.trim() : builtPrompt());
+  const hasCutout = () => inputs.some((it) => it.cutout);
+  // The cutout rule is added to every prompt sent with a cutout, also a hand-edited full prompt.
+  const withCutout = (t) => (t && hasCutout() && !bgMode() && t.indexOf('CUTOUT BACKGROUND') < 0 ? t + '\n\n' + CUTOUT_NOTE : t);
+  const withSparkle = (t) => (t && sparkleOn && !bgMode() && t.indexOf('JEWELRY SPARKLE') < 0 ? t + '\n\n' + JEWELRY_NOTE : t);
+  const buildPrompt = () => withCutout(withSparkle(customFull != null ? customFull.trim() : builtPrompt()));
   // When reusing a past prompt, bring back only the words you typed, so the default text is not doubled.
   const userPart = (t) => {
-    t = t || '';
+    t = (t || '').trim();
+    for (const note of [CUTOUT_NOTE, JEWELRY_NOTE]) if (t.endsWith(note)) t = t.slice(0, -note.length).trim();
     if (STYLES.some((st) => st.text && t.startsWith(st.text.slice(0, 40)))) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
@@ -608,11 +713,12 @@
   const optSummary = h('div', { class: 'muted' });
 
   const goBtn = h('button', { class: 'btn primary', onclick: () => go() });
+  const multiNote = h('div', { class: 'err', hidden: true });
   const editMsg = h('div', { hidden: true });
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
   const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo and prompt from the editor', onclick: () => clearEditor() });
-  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
 
   function estimate() {
     const per = costPerImage(effModel(), effTier());
@@ -629,6 +735,8 @@
     const m = [...MODELS, ...TRUSTED_MODELS].find((x) => x[0] === effModel());
     optSummary.textContent = (bgMode() ? 'Remove background → transparent · ' : '') + (m ? m[1] : effModel()) + ' · ' + effTier() + ' · ' + settings.count + '×' + (settings.ratio !== 'auto' ? ' · ' + settings.ratio : '');
     clearBtn.hidden = !inputs.length && !prompt.value.trim();
+    multiNote.hidden = inputs.length < 2;
+    multiNote.textContent = inputs.length + ' photos are attached and will be sent together' + (settings.batch ? ' (edited one by one).' : ': the model combines them into one picture. Tap ✕ on any photo you did not mean to send.');
     const bg = bgMode();
     chipBtns.forEach((b, i) => b.classList.toggle('on', QUICK[i][1] === BG_TEXT && bg));
     bgNote.hidden = !bg;
@@ -643,7 +751,7 @@
   let draftReady = false;
   function saveDraft() {
     if (!draftReady) return;
-    lsSet(LS.draft, { prompt: prompt.value, full: customFull, assets: inputs.filter((it) => it.kind === 'asset').map((it) => it.id) });
+    lsSet(LS.draft, { prompt: prompt.value, full: customFull, assets: inputs.filter((it) => it.kind === 'asset').map((it) => it.id), cutouts: inputs.filter((it) => it.kind === 'asset' && it.cutout).map((it) => it.id) });
   }
   function restoreDraft() {
     const d = lsGet(LS.draft, null);
@@ -652,7 +760,9 @@
     const ids = (d && Array.isArray(d.assets) ? d.assets : []).filter((id) => typeof id === 'string' && UUID.test(id));
     if (ids.length && !inputs.length) {
       ids.forEach((id) => {
-        const it = { kind: 'asset', id, url: null };
+        const cut = Array.isArray(d.cutouts) && d.cutouts.includes(id);
+        const known = cut || !!maskIdFor(id);
+        const it = { kind: 'asset', id, url: null, cutout: known, checked: known, kept: true };
         inputs.push(it);
         assetUrls(id).then((u) => { it.url = u.preview || u.full || null; renderThumbs(); }).catch(() => {});
       });
@@ -674,6 +784,16 @@
     if (!getKey()) { showSettings('Add your API key to start editing.'); return; }
     busy = true; updateGo(); showMsg(editMsg, '');
     const snapshot = inputs.slice();
+    await Promise.all(snapshot.map((it) => it.prep).filter(Boolean));
+    await Promise.all(snapshot.filter((it) => it.kind === 'asset' && !it.checked).map(checkAsset));
+    const unsure = snapshot.filter((it) => it.unchecked && !it.warned);
+    if (unsure.length) {
+      unsure.forEach((it) => { it.warned = true; });
+      busy = false; updateGo();
+      showMsg(editMsg, 'Could not check whether this photo has a transparent background. If it is a cutout, the model may bring back or invent a background: download it and add it again with ＋ so it can be put on white. Press Edit again to send it anyway.');
+      return;
+    }
+    renderThumbs();
     const text = buildPrompt();
     const unlimited = ['GENERAL_NSFW', 'SEEDREAM_4_5', 'FLUX_KLEIN_LORA'].includes(effModel());
     if (!unlimited && text.length > 5000) {
@@ -685,11 +805,17 @@
       const ids = [];
       for (const it of snapshot) {
         if (it.kind === 'asset') { ids.push(it.id); continue; }
-        const id = await uploadAsset(it.file);
+        const id = await uploadAsset(it.sendFile || it.file);
         ids.push(id);
         // Keep the photo in the editor as an uploaded asset: the next tweak reuses it and it survives a reload.
-        it.kind = 'asset'; it.id = id; delete it.file;
+        // A cutout keeps its original (transparent) file as the mask, for "Transparent PNG" on results.
+        if (it.cutout) {
+          it.mask = it.url;
+          try { setMask(id, await uploadAsset(it.file)); } catch (e) { /* this session's copy still works */ }
+        }
+        it.kind = 'asset'; it.id = id; it.checked = true; delete it.file; delete it.sendFile; delete it.prep;
       }
+      snapshot.forEach((it) => { it.kept = true; });
       saveDraft();
       const input = {
         image_assets: ids,
@@ -709,10 +835,10 @@
       });
       const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
       if (!gid) throw new ApiError('Edit started, but no id came back. Check History in a minute.', 0);
-      const job = { id: gid, prompt: text, model: effModel(), before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
+      const job = { id: gid, n: ids.length, prompt: text, model: effModel(), before: snapshot[0].kind === 'asset' ? { asset: snapshot[0].id } : null, created: Date.now() };
       const pend = lsGet(LS.pending, []);
       pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
-      startJob(job, snapshot[0].url);
+      startJob(job, snapshot[0].url, snapshot[0].mask || null);
       hist.loaded = false;
     } catch (e) {
       showMsg(editMsg, e.message || String(e));
@@ -722,11 +848,12 @@
   }
 
   // ---------- jobs (running + finished edits in this session) ----------
-  function startJob(job, beforeUrl) {
+  function startJob(job, beforeUrl, maskUrl) {
     const status = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Queued…');
     const body = h('div', { class: 'wrap', style: 'gap:10px' });
     const card = h('div', { class: 'job' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: job.prompt }), status),
+      job.n ? h('div', { class: job.n > 1 ? 'err' : 'muted', text: job.n + (job.n > 1 ? ' photos sent together' : ' photo sent') }) : null,
       body);
     jobs.prepend(card);
     let tries = 0;
@@ -757,7 +884,8 @@
           if (!before) before = bu.preview;
           beforeFull = bu.full || null;
         }
-        body.append(resultView(good, before, job.prompt, beforeFull));
+        if (!maskUrl && job.before && job.before.asset) maskUrl = await maskUrlFor(job.before.asset);
+        body.append(resultView(good, before, job.prompt, beforeFull, maskUrl));
         lsSet(LS.last, { job, outs: good.map((o) => ({ id: o.id, url: o.full || o.preview })), at: Date.now() });
         refreshBalance();
       } catch (e) {
@@ -771,7 +899,7 @@
   function dropPending(id) { lsSet(LS.pending, lsGet(LS.pending, []).filter((p) => p.id !== id)); }
 
   // Before/after compare + actions for a set of outputs
-  function resultView(outs, beforeUrl, promptText, beforeFull) {
+  function resultView(outs, beforeUrl, promptText, beforeFull, maskUrl) {
     let cur = 0;
     const zoomCur = () => openViewer(outs[cur].full || outs[cur].preview, beforeFull || beforeUrl, () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)));
     const wrap = h('div', { class: 'wrap', style: 'gap:10px' });
@@ -786,6 +914,13 @@
     const actions = h('div', { class: 'row' },
       h('button', { class: 'btn', text: '🔍 Zoom', onclick: () => zoomCur() }),
       h('button', { class: 'btn', text: '⬇︎ Download', onclick: () => saveImage(outs[cur].full || outs[cur].preview, 'zencreator-edit-' + (cur + 1)) }),
+      maskUrl ? h('button', { class: 'btn', text: '⬇︎ Transparent PNG', title: 'Download this result with the background of your cutout made transparent again', onclick: async (e) => {
+        const btn = e.currentTarget; const old = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Building…';
+        try { await saveImage(null, 'zencreator-edit-' + (cur + 1) + '-transparent', await reapplyMask(outs[cur].full || outs[cur].preview, maskUrl)); btn.textContent = old; }
+        catch (err) { btn.textContent = 'Could not build it'; setTimeout(() => { btn.textContent = old; }, 2500); }
+        finally { btn.disabled = false; }
+      } }) : null,
       beforeUrl ? h('button', { class: 'btn', text: '⬇︎ Before / after', title: 'Download one image with the original and the edit side by side', onclick: async (e) => {
         const btn = e.currentTarget; const old = btn.textContent;
         btn.disabled = true; btn.textContent = 'Building…';
@@ -839,7 +974,8 @@
         const bu = await assetUrls(l.job.before.asset).catch(() => ({}));
         before = bu.preview || null; beforeFull = bu.full || null;
       }
-      body.append(resultView(outs, before, l.job.prompt, beforeFull));
+      const mask = l.job.before && l.job.before.asset ? await maskUrlFor(l.job.before.asset) : null;
+      body.append(resultView(outs, before, l.job.prompt, beforeFull, mask));
     } catch (e) { card.remove(); }
   }
 
@@ -850,12 +986,30 @@
     const zbtn = onZoom ? h('button', { class: 'zbtn', 'aria-label': 'Zoom in', title: 'Zoom in', text: '🔍', onclick: (e) => { e.stopPropagation(); onZoom(); } }) : null;
     if (!beforeUrl) { if (zbtn) { box.append(zbtn); after.style.cursor = 'zoom-in'; after.addEventListener('click', onZoom); } return box; }
     const before = h('img', { class: 'before', src: beforeUrl, alt: 'Before' });
-    const line = h('div', { class: 'line' });
-    const range = h('input', { type: 'range', min: 0, max: 100, value: 50, 'aria-label': 'Before / after' });
-    const set = (v) => { before.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)'; line.style.left = v + '%'; };
-    range.addEventListener('input', () => set(+range.value));
-    set(50);
-    box.append(before, line, h('span', { class: 'lbl', style: 'left:8px', text: 'BEFORE' }), h('span', { class: 'lbl', style: 'right:8px', text: 'AFTER' }), range, zbtn);
+    const line = h('div', { class: 'line' }, h('div', { class: 'knob', text: '‹›' }));
+    // Drag anywhere on the picture (or tap) to move the divider. It follows the finger directly;
+    // vertical swipes still scroll the page (touch-action: pan-y).
+    let v = 50, raf = 0, dragging = false, w = 1, left = 0;
+    const paint = () => { raf = 0; before.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)'; line.style.transform = 'translateX(' + (v / 100 * w) + 'px)'; };
+    const set = (nv) => { v = Math.max(0, Math.min(100, nv)); if (!raf) raf = requestAnimationFrame(paint); };
+    const measure = () => { const r = box.getBoundingClientRect(); w = r.width || 1; left = r.left; };
+    const at = (e) => set((e.clientX - left) / w * 100);
+    box.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.zbtn') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      dragging = true; measure(); at(e);
+      try { box.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    box.addEventListener('pointermove', (e) => { if (dragging) at(e); });
+    const end = () => { dragging = false; };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    box.tabIndex = 0;
+    box.setAttribute('role', 'slider'); box.setAttribute('aria-label', 'Before / after');
+    box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); measure(); set(v + (e.key === 'ArrowLeft' ? -5 : 5)); } });
+    if (window.ResizeObserver) new ResizeObserver(() => { measure(); set(v); }).observe(box);
+    after.addEventListener('load', () => { measure(); set(v); });
+    box.append(before, line, h('span', { class: 'lbl', style: 'left:8px', text: 'BEFORE' }), h('span', { class: 'lbl', style: 'right:8px', text: 'AFTER' }), zbtn);
+    requestAnimationFrame(() => { measure(); paint(); });
     return box;
   }
 
@@ -998,9 +1152,16 @@
       const firstIn = inp && inp.image_assets && inp.image_assets[0];
       if (firstIn) { const bu = await assetUrls(firstIn).catch(() => ({})); beforeUrl = bu.preview || null; beforeFull = bu.full || null; }
       body.textContent = '';
-      body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt, beforeFull));
+      const mask = firstIn ? await maskUrlFor(firstIn) : null;
+      body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt, beforeFull, mask));
+      const sentIds = (inp && Array.isArray(inp.image_assets)) ? inp.image_assets : [];
+      if (sentIds.length) {
+        const strip = h('div', { class: 'thumbs', style: 'justify-content:flex-start' });
+        body.append(h('div', { class: sentIds.length > 1 ? 'err' : 'muted', text: 'Photos sent with this edit: ' + sentIds.length + (sentIds.length > 1 ? ' (they were combined)' : '') }), strip);
+        sentIds.forEach((id) => { const im = h('img', { alt: '' }); strip.append(h('div', { class: 'thumb' }, im)); assetUrls(id).then((u) => { im.src = u.preview || u.full || ''; }).catch(() => {}); });
+      }
       if (inp && inp.prompt) body.append(h('div', { class: 'prompt', text: inp.prompt }));
-      const meta = [inp && inp.model, inp && inp.tier, task && fmtDate(task.created_at)].filter(Boolean).join(' · ');
+      const meta = [inp && inp.model, inp && inp.tier, inp && inp.batch_mode ? 'batch' : null, task && fmtDate(task.created_at)].filter(Boolean).join(' · ');
       if (meta) body.append(h('div', { class: 'muted', text: meta }));
     } catch (e) {
       body.textContent = '';
@@ -1064,8 +1225,15 @@
     restoreLast();
     // Resume edits that were still running when the page closed.
     lsGet(LS.pending, []).filter((p) => Date.now() - p.created < 6 * 3600e3).reverse().forEach((p) => startJob(p, null));
-    const autoOpen = lsGet(LS.autoOpen, true) && !/^\/(api-keys|billing)/.test(location.pathname);
-    open(!!autoOpen);
+    open(shouldAutoOpen());
+    // ZenCreator switches pages without reloading. When you go to another tool (Face swap, video, …),
+    // the simple editor steps aside; the ✦ Simple editor button brings it back.
+    let lastPath = location.pathname;
+    setInterval(() => {
+      if (location.pathname === lastPath) return;
+      lastPath = location.pathname;
+      if (!editorPage()) open(false);
+    }, 500);
     if (!getKey()) setTimeout(() => { if (!root.hidden) showSettings('Welcome! One-time setup: paste a ZenCreator API key so this editor can run edits for you.'); }, 300);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
