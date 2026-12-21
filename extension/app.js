@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.17.0';
+  const VERSION = '1.17.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -454,7 +454,7 @@
   const host = h('div', { id: 'zcse-host' });
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.append(h('style', { text: CSS }));
-  const fab = h('button', { class: 'fab', onclick: () => open(true), text: '✦ Simple editor' });
+  const fab = h('button', { class: 'fab', onclick: () => { try { sessionStorage.removeItem('zcse.stayOnSite'); } catch (e) {} open(true); }, text: '✦ Simple editor' });
   const root = h('div', { class: 'root' });
   shadow.append(fab, root);
 
@@ -464,7 +464,7 @@
   const tabEdit = h('button', { class: 'tab on', text: 'Edit', onclick: () => setTab('edit') });
   const tabHist = h('button', { class: 'tab', text: 'History', onclick: () => setTab('history') });
   const btnSettings = h('button', { class: 'btn ghost sm', title: 'Settings', 'aria-label': 'Settings', text: '⚙︎', onclick: () => showSettings() });
-  const btnSite = h('button', { class: 'btn sm', text: 'Full site', title: 'Back to the normal ZenCreator site', onclick: () => open(false) });
+  const btnSite = h('button', { class: 'btn sm', text: 'Full site', title: 'Back to the normal ZenCreator site', onclick: () => { try { sessionStorage.setItem('zcse.stayOnSite', '1'); } catch (e) {} open(false); } });
   root.append(
     h('header', null, title, credits, btnSettings, btnSite),
     h('div', { class: 'tabs' }, tabEdit, tabHist),
@@ -485,6 +485,9 @@
     main.scrollTop = 0;
   }
 
+  // Opens by itself only on the home page or the Image Editor, and not again in this tab after "Full site".
+  const editorPage = () => location.pathname === '/' || /image[-_]?edit/i.test(location.pathname);
+  const shouldAutoOpen = () => lsGet(LS.autoOpen, true) && editorPage() && !sessionStorage.getItem('zcse.stayOnSite');
   function open(on) {
     root.hidden = !on;
     fab.hidden = on;
@@ -1222,8 +1225,15 @@
     restoreLast();
     // Resume edits that were still running when the page closed.
     lsGet(LS.pending, []).filter((p) => Date.now() - p.created < 6 * 3600e3).reverse().forEach((p) => startJob(p, null));
-    const autoOpen = lsGet(LS.autoOpen, true) && !/^\/(api-keys|billing)/.test(location.pathname);
-    open(!!autoOpen);
+    open(shouldAutoOpen());
+    // ZenCreator switches pages without reloading. When you go to another tool (Face swap, video, …),
+    // the simple editor steps aside; the ✦ Simple editor button brings it back.
+    let lastPath = location.pathname;
+    setInterval(() => {
+      if (location.pathname === lastPath) return;
+      lastPath = location.pathname;
+      if (!editorPage()) open(false);
+    }, 500);
     if (!getKey()) setTimeout(() => { if (!root.hidden) showSettings('Welcome! One-time setup: paste a ZenCreator API key so this editor can run edits for you.'); }, 300);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

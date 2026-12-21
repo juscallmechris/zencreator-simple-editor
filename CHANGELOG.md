@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.17.1 — 2026-12-21
+- **Fix:** the simple editor covered other ZenCreator tools (like Face swap). It now opens by itself only on the home page or the Image Editor, steps aside when you go to another tool, and stays closed in that tab after you tap "Full site". The ✦ Simple editor button still opens it anywhere.
+
 ## 1.17.0 — 2026-12-19
 - **Plastic gloss is back to your original 1.13 prompt**, with only these changes: one sentence "keep the subject's clothing exactly as it is, adding or removing nothing" (the original undressed the Santa photo); no "luxury editorial" and no list of furniture, decor, wood, stone or glass (they primed a new room); no "match the reference image" (none is sent); the jewelry section and the word "jewelry" are left out unless Jewelry sparkle is on. Everything added in 1.14.1–1.16.3 to the gloss text is removed (clothing section, garment lists, mesh, place words), since each of those named things the model then added.
 - Kept from later versions: cutouts on white, the photo-count guard, Jewelry sparkle off by default.
