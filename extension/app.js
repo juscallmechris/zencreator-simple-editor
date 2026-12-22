@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.17.1';
+  const VERSION = '1.17.2';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -717,7 +717,7 @@
   const editMsg = h('div', { hidden: true });
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
-  const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo and prompt from the editor', onclick: () => clearEditor() });
+  const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo, the prompt and all prompt presets', onclick: () => clearEditor() });
   editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
 
   function estimate() {
@@ -774,6 +774,13 @@
     inputs = [];
     prompt.value = '';
     customFull = null;
+    // Start over also clears every prompt preset (style, muscle, focus, chest hair, strict rules, jewelry).
+    // Model, quality, count and shape in Options are kept.
+    Object.assign(settings, { style: DEFAULTS.style, muscleType: DEFAULTS.muscleType, muscleFocus: [], chestHair: DEFAULTS.chestHair, strict: DEFAULTS.strict });
+    saveSettings();
+    chkStrict.checked = settings.strict !== false;
+    sparkleOff();
+    renderMuscle(); renderHair(); renderStyle();
     renderThumbs();
     prompt.focus();
   }

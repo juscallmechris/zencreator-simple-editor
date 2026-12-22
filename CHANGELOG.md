@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.17.2 — 2026-12-22
+- **Start over clears all prompt presets** too: style (Muscle / Plastic gloss), muscle type, focus, chest hair, strict photo rules and Jewelry sparkle go back to their defaults, along with the photo and prompt. Model, quality, count and shape in Options are kept.
+
 ## 1.17.1 — 2026-12-21
 - **Fix:** the simple editor covered other ZenCreator tools (like Face swap). It now opens by itself only on the home page or the Image Editor, steps aside when you go to another tool, and stays closed in that tab after you tap "Full site". The ✦ Simple editor button still opens it anywhere.
 
