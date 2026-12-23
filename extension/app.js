@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.17.1';
+  const VERSION = '1.18.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -63,6 +63,9 @@
     '* Maintain full compatibility with Photoshop Auto-Align Layers.',
     '* At least 50% of the original image must remain completely unchanged and pixel-consistent.',
   ].join('\n');
+  // Preservation rules for "no style": only what you type changes, everything else stays as in the photo.
+  // Deliberately names no objects, clothing or places (named things tend to get added).
+  const KEEP_RULES = 'PRESERVATION RULES:\nChange only what the edit request above asks for. Everything else stays exactly as it is in the original photo: the person, face, body, pose, expression, colors, lighting, background and every detail. Do not add, remove or restyle anything that was not requested.\n\n' + STRICT;
   const FINAL = 'FINAL CONSTRAINT:\nLeave all unrelated regions visually unchanged.\nDo not alter the original composition, crop, framing, perspective, subject geometry{EXCEPT}, or identifying features.';
   const KEEP_BODY = "Body: keep the subject's current build exactly as it is. Do not make the subject more muscular, leaner or bigger, and do not change body shape or body fat.";
   // Chest hair choice: off = say nothing, keep = keep the existing hair, more = add more hair.
@@ -114,7 +117,7 @@
     { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
   ];
   const styleOf = (id) => STYLES.find((x) => x.id === id) || null;
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '' };
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '', keepRules: true };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
@@ -598,6 +601,9 @@
   // The muscle and chest hair options show only while Muscle is picked.
   if (settings.style === 'default') settings.style = ''; // older versions always used the muscle prompt
   if (settings.style && !styleOf(settings.style)) settings.style = '';
+  const chkKeep = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.keepRules = chkKeep.checked; saveSettings(); renderStyle(); updateGo(); } });
+  chkKeep.checked = settings.keepRules !== false;
+  const keepRow = h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkKeep, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Strict preservation rules' }), h('span', { class: 'muted', text: ' · keep everything as in the photo except what you ask for (Strict Edit Constraints). Turn off for a blank slate.' })));
   const styleChips = h('div', { class: 'chips' });
   const styleNote = h('div', { class: 'muted' });
   function renderStyle() {
@@ -607,7 +613,8 @@
     } })));
     const st = styleOf(settings.style);
     defaultBits.forEach((n) => { n.hidden = settings.style !== 'muscle'; });
-    styleNote.textContent = st ? st.note + ' Tap it again for none.' : 'None picked: only what you type is sent, nothing added. Pick a style to build on.';
+    keepRow.hidden = !!settings.style;
+    styleNote.textContent = st ? st.note + ' Tap it again for none.' : (settings.keepRules !== false ? 'None picked: your words plus the preservation rules below are sent.' : 'None picked: only what you type is sent, nothing added.') + ' Pick a style to build on.';
   }
 
   // The full prompt can be edited by hand. Once edited, that text is sent as is until you undo it.
@@ -626,7 +633,7 @@
   // jewelry to photos that have none, so the text is only sent when you switch this on for a photo with jewelry.
   const chkSparkle = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { sparkleOn = chkSparkle.checked; updateGo(); } });
   const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
-    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote,
+    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote, keepRow,
     h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
     ...defaultBits,
     promptDetails);
@@ -651,7 +658,7 @@
   function builtPrompt() {
     const typed = prompt.value.trim();
     if (bgMode()) return BG_TEXT;
-    if (!settings.style) return typed;
+    if (!settings.style) return typed && settings.keepRules !== false ? 'EDIT REQUEST:\n' + typed + '\n\n' + KEEP_RULES : typed;
     const st = styleOf(settings.style);
     if (st && st.text) return st.text.replace('{JEWELRY}\n\n', sparkleOn && !bgMode() ? JEWELRY_NOTE + '\n\n' : '') + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     const lines = muscleLines();
@@ -677,6 +684,7 @@
     t = (t || '').trim();
     for (const note of [CUTOUT_NOTE, JEWELRY_NOTE]) if (t.endsWith(note)) t = t.slice(0, -note.length).trim();
     if (STYLES.some((st) => st.text && t.startsWith(st.text.slice(0, 40)))) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
+    if (t.startsWith('EDIT REQUEST:\n') && t.indexOf('\n\nPRESERVATION RULES:') > 0) return t.slice(14, t.indexOf('\n\nPRESERVATION RULES:')).trim();
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
     const m = /\n*(Muscle edit:|Chest hair:|Body: keep|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
@@ -717,7 +725,7 @@
   const editMsg = h('div', { hidden: true });
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
-  const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo and prompt from the editor', onclick: () => clearEditor() });
+  const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo, the prompt and all prompt presets', onclick: () => clearEditor() });
   editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
 
   function estimate() {
@@ -774,6 +782,14 @@
     inputs = [];
     prompt.value = '';
     customFull = null;
+    // Start over also clears every prompt preset (style, muscle, focus, chest hair, strict rules, jewelry).
+    // Model, quality, count and shape in Options are kept.
+    Object.assign(settings, { style: DEFAULTS.style, muscleType: DEFAULTS.muscleType, muscleFocus: [], chestHair: DEFAULTS.chestHair, strict: DEFAULTS.strict, keepRules: DEFAULTS.keepRules });
+    saveSettings();
+    chkStrict.checked = settings.strict !== false;
+    chkKeep.checked = settings.keepRules !== false;
+    sparkleOff();
+    renderMuscle(); renderHair(); renderStyle();
     renderThumbs();
     prompt.focus();
   }
