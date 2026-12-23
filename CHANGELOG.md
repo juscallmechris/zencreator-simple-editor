@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.18.0 — 2026-12-23
+- **Strict preservation rules** (new switch, on by default, shown when no prompt style is picked): your words go in as the EDIT REQUEST, followed by preservation rules (change only what you asked for; keep the person, pose, colors, lighting, background and every other detail as in the photo; add, remove or restyle nothing else) and the Strict Edit Constraints. Turn it off for a blank slate where only what you type is sent. Start over turns it back on.
+
 ## 1.17.2 — 2026-12-22
 - **Start over clears all prompt presets** too: style (Muscle / Plastic gloss), muscle type, focus, chest hair, strict photo rules and Jewelry sparkle go back to their defaults, along with the photo and prompt. Model, quality, count and shape in Options are kept.
 
