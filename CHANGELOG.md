@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.18.1 — 2026-12-23
+- **Muscle edits keep clothes on.** A muscle preset (for example Legs) could turn long pants into shorts or bare covered skin to show the muscles. Every muscle edit now says to keep what the subject is wearing exactly as it is, with covered areas staying covered, and to show the bigger muscles only through how the fabric fits.
+
 ## 1.18.0 — 2026-12-23
 - **Strict preservation rules** (new switch, on by default, shown when no prompt style is picked): your words go in as the EDIT REQUEST, followed by preservation rules (change only what you asked for; keep the person, pose, colors, lighting, background and every other detail as in the photo; add, remove or restyle nothing else) and the Strict Edit Constraints. Turn it off for a blank slate where only what you type is sent. Start over turns it back on.
 

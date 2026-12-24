@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.18.0';
+  const VERSION = '1.18.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -54,7 +54,9 @@
     'All regions unrelated to the requested edit must remain visually unchanged. The final result should align with the original image when overlaid.',
   ].join('\n\n');
   const INTENSITY = 'EDITING INTENSITY:\nSUBTLE. Gentle refinement, noticeable only on close inspection. Use the minimum correction necessary. Avoid exaggerated contrast, smoothing, sharpening, saturation, or changes to the scene\'s character.';
-  const INTENSITY_MUSCLE = ' (This applies to photographic corrections. A requested muscle change should be clearly visible, at the level its description asks for, while staying realistic.)';
+  const INTENSITY_MUSCLE = ' (This applies to photographic corrections. A requested muscle change should be clearly visible, at the level its description asks for, while staying realistic. Where the body is covered, the change shows only through the shape and fit of what the subject is wearing.)';
+  // Muscle edits used to bare covered areas to show the muscles. Says what stays, names no garments (named things get added).
+  const KEEP_COVER = 'Keep everything the subject is wearing exactly as it is: same coverage, length, fit style, color and fabric. Do not remove, shorten, cut, roll up or open anything to show the muscles. Covered areas stay covered and bare areas stay bare; under coverings, show the bigger muscles only through how the fabric sits and stretches.';
   const STRICT = [
     'STRICT EDIT CONSTRAINTS:',
     '* Use the original image as the exact base reference.',
@@ -644,7 +646,7 @@
     const t = MUSCLE_TYPES.find((x) => x[0] === settings.muscleType);
     const focus = settings.muscleFocus.length ? ' Focus the change on: ' + settings.muscleFocus.join(', ').toLowerCase() + '.' : '';
     const muscle = hasMuscle();
-    if (muscle) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + focus);
+    if (muscle) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + focus + ' ' + KEEP_COVER);
     if (settings.chestHair === 'more') parts.push(CHEST_HAIR_MORE);
     else if (settings.chestHair === 'keep' && (muscle || settings.strict)) parts.push(muscle ? CHEST_HAIR_KEEP_MUSCLE : CHEST_HAIR_KEEP);
     if (!muscle && settings.strict) parts.push(KEEP_BODY);
