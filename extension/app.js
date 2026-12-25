@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.18.1';
+  const VERSION = '1.19.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -453,6 +453,53 @@
   .prompt{white-space:pre-wrap;word-break:break-word;background:#0e0f13;border-radius:10px;padding:10px;font-size:14px;max-height:160px;overflow:auto}
   .fab{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483645;background:linear-gradient(90deg,#7c5cff,#b14cff);color:#fff;border:0;border-radius:999px;padding:11px 16px;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
   a{color:#b9a8ff}
+  /* Light minimal look (1.19.0) */
+  .root{background:#fafafa;color:#111;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif}
+  header{border-bottom:0;padding:14px 18px}
+  header .title{font-weight:600;font-size:15px;letter-spacing:-.01em}
+  .credits{background:none;color:#777;padding:0;font-size:13px}
+  .tabs{padding:0 18px;gap:20px;border-bottom:1px solid #ececec}
+  .tab{flex:0 0 auto;max-width:none;padding:10px 0;color:#999;font-weight:500;border-bottom-width:1px}
+  .tab.on{color:#111;border-color:#111}
+  main{padding:20px 18px calc(32px + env(safe-area-inset-bottom))}
+  .wrap{gap:22px}
+  .btn{background:#fff;border:1px solid #e3e3e3;border-radius:8px;color:#222;font-weight:500}
+  .btn:hover{background:#f3f3f3}
+  .btn.primary{background:#111;color:#fff;border:0;border-radius:10px;font-weight:600;font-size:15px}
+  .btn.ghost{background:none;border-color:transparent;color:#777}
+  .drop{background:#fff;border:1px dashed #d9d9d9;border-radius:12px;color:#999}
+  .drop.over{border-color:#111}
+  .thumb{border-radius:8px;background:#eee repeating-conic-gradient(#ddd 0 25%,#eee 0 50%) 0 0/12px 12px}
+  textarea,input,select{background:#fff;border:1px solid #e3e3e3;border-radius:10px;color:#111}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:#111}
+  label.f{text-transform:none;letter-spacing:0;font-weight:500;color:#888;font-size:13px}
+  .chip{background:#fff;border:1px solid #e3e3e3;color:#444;border-radius:999px;padding:6px 12px}
+  .chip.on{background:#111;border-color:#111;color:#fff}
+  .muted{color:#888}
+  details summary{color:#666;font-weight:500}
+  .job{background:#fff;border:1px solid #ececec;border-radius:12px}
+  .spin{border-color:#ddd;border-top-color:#111}
+  .hist button{background:#f0f0f0;border-radius:8px}
+  .outs img.on{border-color:#111}
+  .sheet .card{background:#fff}
+  .prompt{background:#f5f5f5;color:#111}
+  .err{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+  .ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+  .fab{background:#111;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+  input[type=checkbox]{accent-color:#111;width:auto}
+  a{color:#111}
+  .ba,.ba .before{background:#eee repeating-conic-gradient(#ddd 0 25%,#eee 0 50%) 0 0/20px 20px}
+  .ba .lbl{color:#fff}
+  .thumb .x,.thumb .badge{color:#fff}
+  .more{border-top:1px solid #ececec;border-bottom:1px solid #ececec;padding:6px 0}
+  .more[open]{padding-bottom:12px}
+  .more summary{display:flex;align-items:center;gap:8px;list-style:none;color:#222;padding:8px 0}
+  .more summary::-webkit-details-marker{display:none}
+  .more summary::after{content:'+';margin-left:auto;color:#999;font-weight:400;font-size:18px}
+  .more[open] summary::after{content:'\\2212'}
+  .more summary b{white-space:nowrap;flex:none;font-weight:600}
+  .more .sum{color:#999;font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .more .in{display:flex;flex-direction:column;gap:8px;padding-top:4px}
   `;
 
   // ---------- mount ----------
@@ -464,7 +511,7 @@
   shadow.append(fab, root);
 
   let tab = 'edit';
-  const title = h('div', { class: 'title' }, 'Image Editor', h('span', { style: 'font-weight:400;font-size:12px;color:#8d8f9c;margin-left:6px', text: 'v' + VERSION }));
+  const title = h('div', { class: 'title' }, 'Image Editor', h('span', { style: 'font-weight:400;font-size:12px;color:#999;margin-left:6px', text: 'v' + VERSION }));
   const credits = h('span', { class: 'credits', hidden: true });
   const tabEdit = h('button', { class: 'tab on', text: 'Edit', onclick: () => setTab('edit') });
   const tabHist = h('button', { class: 'tab', text: 'History', onclick: () => setTab('history') });
@@ -634,10 +681,28 @@
   // Off by default and turned off again for every new photo: any jewelry wording makes the model add
   // jewelry to photos that have none, so the text is only sent when you switch this on for a photo with jewelry.
   const chkSparkle = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { sparkleOn = chkSparkle.checked; updateGo(); } });
-  const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
-    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote, keepRow,
-    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
-    ...defaultBits,
+  // Style options fold away behind one tap; the summary line shows what is switched on.
+  const moreName = h('b'); const moreSum = h('span', { class: 'sum' });
+  const moreBox = h('details', { class: 'more' }, h('summary', null, moreName, moreSum),
+    h('div', { class: 'in' }, styleNote, keepRow,
+      h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
+      ...defaultBits));
+  function renderMore() {
+    const m = settings.style === 'muscle';
+    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : 'Preservation';
+    const on = [];
+    if (m) {
+      if (settings.muscleType) on.push(settings.muscleType);
+      settings.muscleFocus.forEach((f) => on.push(f));
+      const hc = CHEST_HAIR_OPTS.find((x) => x[0] === settings.chestHair);
+      if (hc && settings.chestHair !== 'off') on.push('Chest hair: ' + hc[1].toLowerCase());
+      if (!settings.muscleType && !settings.muscleFocus.length && settings.strict !== false) on.push('Body unchanged');
+    } else if (!settings.style) on.push(settings.keepRules !== false ? 'Strict rules on' : 'Blank slate');
+    if (sparkleOn) on.push('Sparkle');
+    moreSum.textContent = on.length ? on.join(' · ') : 'Nothing extra';
+  }
+  const muscleBox = h('div', { class: 'wrap', style: 'gap:10px' },
+    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, moreBox,
     promptDetails);
   renderStyle();
   const hasMuscle = () => !!(MUSCLE_TYPES.find((x) => x[0] === settings.muscleType) || settings.muscleFocus.length);
@@ -737,6 +802,7 @@
     return per * n;
   }
   function updateGo() {
+    if (typeof renderMore === 'function') renderMore();
     const est = estimate();
     goBtn.textContent = busy ? 'Starting…' : 'Edit' + (est != null ? ' · ≈' + est + ' credit' + (est === 1 ? '' : 's') : '');
     goBtn.disabled = busy || !inputs.length || !buildPrompt();

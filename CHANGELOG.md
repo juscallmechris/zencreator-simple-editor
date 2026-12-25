@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.0 — 2026-12-25
+- **New light, minimal look.** Off-white background, black buttons and selected choices, no purple or gradients, flatter tabs and lighter borders.
+- **Style options fold away.** The muscle, chest hair, strict rules and Jewelry sparkle choices, and their helper text, now sit in one tap-to-open section under the prompt style. Its header shows what's switched on (for example "Legs · Chest hair: keep as is"). Everything works the same as before.
+
 ## 1.18.1 — 2026-12-23
 - **Muscle edits keep clothes on.** A muscle preset (for example Legs) could turn long pants into shorts or bare covered skin to show the muscles. Every muscle edit now says to keep what the subject is wearing exactly as it is, with covered areas staying covered, and to show the bigger muscles only through how the fabric fits.
 
