@@ -4,11 +4,11 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.20.0';
+  const VERSION = '1.21.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
-    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks', saved: 'zcse.saved',
+    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks', saved: 'zcse.saved', video: 'zcse.video',
   };
   const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
 
@@ -85,6 +85,22 @@
     ['Thick & strong', 'Thick and strong: a dense, powerful build with thick traps, chest and arms, and less emphasis on visible abs.'],
   ];
   const MUSCLE_FOCUS = ['Chest', 'Shoulders', 'Arms', 'Abs & core', 'Back & lats', 'Legs'];
+
+  // ---------- Make video (ZenCreator videogen tool) ----------
+  // A short list of image-to-video models from the public API docs. p = credits by duration, one number per resolution in res.
+  const VIDEO_MODELS = [
+    { id: 'seedance_2_0_fast', label: 'Seedance 2.0 Fast', note: 'good and cheap', d: [5, 6, 8, 10, 12, 15], res: ['480p', '720p'], def: '720p', p: { 5: [6, 13], 6: [7, 15], 8: [9, 20], 10: [11, 25], 12: [13, 30], 15: [17, 37] } },
+    { id: 'seedance_2_0', label: 'Seedance 2.0', note: 'smarter, a bit dearer', d: [5, 6, 8, 10, 12, 15], res: ['480p', '720p'], def: '720p', p: { 5: [7, 16], 6: [9, 19], 8: [11, 25], 10: [14, 31], 12: [17, 37], 15: [21, 46] } },
+    { id: 'wan@2.7', label: 'Wan 2.7', note: 'follows the description best', d: [5, 10, 15], res: ['720p', '1080p'], def: '720p', p: { 5: [10, 15], 10: [20, 30], 15: [30, 45] } },
+    { id: 'wan@2.7-nsfw', label: 'Wan 2.7 NSFW', note: 'trusted accounts only', d: [5, 10, 15], res: ['720p', '1080p'], def: '720p', p: { 5: [13, 17], 10: [26, 34], 15: [39, 51] } },
+    { id: 'kling@2.6', label: 'Kling 2.6', note: 'censored, top motion', d: [5, 10], res: ['720p', '1080p'], def: '720p', audioPrice: { 5: [10, 5], 10: [20, 10] } },
+    { id: 'grok@4.1', label: 'Grok 4.1', note: 'censored, always with sound', d: [6, 10], res: ['480p', '720p'], def: '720p', p: { 6: [12, 18], 10: [20, 30] } },
+  ];
+  function videoCost(m, d, r, audio) {
+    if (m.audioPrice) { const x = m.audioPrice[d]; return x ? x[audio ? 0 : 1] : null; }
+    const x = m.p[d]; const i = m.res.indexOf(r);
+    return x && i >= 0 ? x[i] : null;
+  }
 
   // Approximate credits per image, from the published price examples. null = unknown.
   function costPerImage(model, tier) {
@@ -1028,6 +1044,131 @@
   }
   function dropPending(id) { lsSet(LS.pending, lsGet(LS.pending, []).filter((p) => p.id !== id)); }
 
+  // ---------- Make video ----------
+  let videoSchema = null;
+  async function videoInfo() {
+    if (videoSchema) return videoSchema;
+    try { const t = await pub('/api/public/v1/tools/videogen'); videoSchema = (t && t.input_schema && t.input_schema.properties) || {}; }
+    catch (e) { videoSchema = {}; }
+    return videoSchema;
+  }
+  function openVideo(o) {
+    const vs = Object.assign({ model: 'seedance_2_0_fast', duration: 5, resolution: '720p', audio: true, fixed: false }, lsGet(LS.video, {}));
+    const desc = h('textarea', { placeholder: 'What happens? e.g. "He slowly turns his head toward the camera and smiles"', style: 'min-height:80px' });
+    const modelSel = h('select');
+    const durChips = h('div', { class: 'chips' }); const resChips = h('div', { class: 'chips' });
+    const chkAudio = h('input', { type: 'checkbox', style: 'width:auto' }); chkAudio.checked = vs.audio !== false;
+    const chkFixed = h('input', { type: 'checkbox', style: 'width:auto' }); chkFixed.checked = !!vs.fixed;
+    const note = h('div', { class: 'muted' }); const msg = h('div', { hidden: true });
+    const startBtn = h('button', { class: 'btn primary', text: 'Make video' });
+    let models = VIDEO_MODELS.slice();
+    const mdl = () => models.find((m) => m.id === vs.model) || models[0];
+    function fixVs() {
+      const m = mdl(); vs.model = m.id;
+      if (!m.d.includes(+vs.duration)) vs.duration = m.d[0];
+      if (!m.res.includes(vs.resolution)) vs.resolution = m.res.includes(m.def) ? m.def : m.res[0];
+    }
+    function render() {
+      fixVs(); const m = mdl();
+      modelSel.textContent = '';
+      models.forEach((x) => modelSel.append(h('option', { value: x.id, text: x.label + ' · ' + x.note, selected: x.id === m.id })));
+      durChips.textContent = '';
+      m.d.forEach((d) => durChips.append(h('button', { class: 'chip' + (+vs.duration === d ? ' on' : ''), text: d + ' s', onclick: () => { vs.duration = d; render(); } })));
+      resChips.textContent = '';
+      m.res.forEach((r) => resChips.append(h('button', { class: 'chip' + (vs.resolution === r ? ' on' : ''), text: r, onclick: () => { vs.resolution = r; render(); } })));
+      const c = videoCost(m, +vs.duration, vs.resolution, chkAudio.checked);
+      startBtn.textContent = 'Make video' + (c != null ? ' · ≈' + c + ' credits' : '');
+      note.textContent = 'Videos take a few minutes. You can close this; the clip shows up under the Edit button when it is ready.';
+      vs.audio = chkAudio.checked; vs.fixed = chkFixed.checked; lsSet(LS.video, vs);
+    }
+    modelSel.addEventListener('change', () => { vs.model = modelSel.value; render(); });
+    chkAudio.addEventListener('change', render); chkFixed.addEventListener('change', render);
+    startBtn.addEventListener('click', async () => {
+      if (!getKey()) { showSettings('Add your API key first.'); return; }
+      startBtn.disabled = true; showMsg(msg, '');
+      try {
+        const sc = await videoInfo();
+        const durEnum = sc.duration && sc.duration.enum;
+        const asString = Array.isArray(durEnum) && typeof durEnum[0] === 'string';
+        const input = { ref_asset: o.id, prompt: desc.value.trim(), model: vs.model, duration: asString ? String(vs.duration) : +vs.duration, resolution: vs.resolution, generate_audio: chkAudio.checked, camera_fixed: chkFixed.checked };
+        const idem = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random();
+        const g = await pub('/api/public/v1/generations', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idem }, body: JSON.stringify({ tool: 'videogen', input }) });
+        const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
+        if (!gid) throw new ApiError('Video started, but no id came back. Check the full site in a few minutes.', 0);
+        const m = mdl();
+        const job = { id: gid, kind: 'video', prompt: input.prompt || 'Video', label: m.label + ' · ' + vs.duration + ' s · ' + vs.resolution, poster: o.preview || o.full || null, created: Date.now() };
+        const pend = lsGet(LS.pending, []); pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
+        closeSheet(); setTab('edit');
+        startVideoJob(job);
+        refreshBalance();
+        main.scrollTop = main.scrollHeight;
+      } catch (e) {
+        showMsg(msg, e.message || String(e));
+      } finally { startBtn.disabled = false; }
+    });
+    openSheet(
+      h('div', { style: 'font-weight:600;font-size:17px', text: 'Make a video from this result' }),
+      h('img', { src: o.preview || o.full, alt: '', style: 'width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#eee' }),
+      h('label', { class: 'f' }, 'What happens', desc),
+      h('label', { class: 'f' }, 'Model', modelSel),
+      h('div', { class: 'muted', text: 'Length' }), durChips,
+      h('div', { class: 'muted', text: 'Quality' }), resChips,
+      h('label', { class: 'row' }, chkAudio, h('span', { text: 'Sound' }), h('span', { class: 'muted', text: '· where the model supports it' })),
+      h('label', { class: 'row' }, chkFixed, h('span', { text: 'Keep the camera still' })),
+      note, msg, startBtn);
+    render();
+    desc.focus();
+    // Hide models this account can't use, once the tool's own list is known.
+    videoInfo().then((sc) => {
+      const en = sc.model && sc.model.enum;
+      if (Array.isArray(en) && en.length) { const k = VIDEO_MODELS.filter((m) => en.includes(m.id)); if (k.length) { models = k; render(); } }
+    });
+  }
+  function startVideoJob(job) {
+    const status = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Queued…');
+    const body = h('div', { class: 'wrap', style: 'gap:10px' });
+    const card = h('div', { class: 'job' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: '🎬 ' + job.prompt }), status),
+      h('div', { class: 'muted', text: job.label || '' }),
+      body);
+    if (job.poster) body.append(h('img', { src: job.poster, alt: '', style: 'width:100%;max-height:40vh;object-fit:contain;border-radius:10px;opacity:.6' }));
+    jobs.prepend(card);
+    let tries = 0;
+    const tick = async () => {
+      tries++;
+      try {
+        const s = await pub('/api/public/v1/generations/' + encodeURIComponent(job.id));
+        const st = (s && (s.status || (s.generation && s.generation.status))) || 'processing';
+        if (st === 'queued' || st === 'processing') {
+          const mins = Math.floor((Date.now() - job.created) / 60000);
+          status.textContent = ''; status.append(h('span', { class: 'spin' }), (st === 'queued' ? 'Queued' : 'Making video') + (mins ? ' · ' + mins + ' min' : '') + '…');
+          setTimeout(tick, 15000);
+          return;
+        }
+        dropPending(job.id);
+        body.textContent = '';
+        if (st === 'failed') {
+          status.textContent = '';
+          body.append(h('div', { class: 'err', text: 'Video failed' + (s.error ? ': ' + (s.error.message || s.error) : '.') + ' Credits are refunded automatically.' }));
+          return;
+        }
+        const res = await pub('/api/public/v1/generations/' + encodeURIComponent(job.id) + '/result');
+        const o = (res && Array.isArray(res.outputs) && res.outputs.find((x) => x && (x.url || x.download_url))) || null;
+        if (!o) { status.textContent = ''; body.append(h('div', { class: 'err', text: 'Finished, but no video came back. Check the full site.' })); return; }
+        status.textContent = 'Done';
+        const src = o.url || o.download_url;
+        body.append(h('video', { src, controls: true, playsinline: true, loop: true, preload: 'metadata', poster: job.poster || null, style: 'width:100%;max-height:62vh;border-radius:12px;background:#000' }),
+          h('div', { class: 'row' }, h('button', { class: 'btn', text: '⬇︎ Download video', onclick: () => saveImage(o.download_url || src, 'zencreator-video') })));
+        refreshBalance();
+      } catch (e) {
+        if (e.status === 429 || e.status >= 500 || e.status === 0) { setTimeout(tick, 20000); return; }
+        status.textContent = '';
+        body.append(h('div', { class: 'err', text: e.message || String(e) }));
+      }
+    };
+    setTimeout(tick, 5000);
+  }
+
   // Before/after compare + actions for a set of outputs
   function resultView(outs, beforeUrl, promptText, beforeFull, maskUrl) {
     let cur = 0;
@@ -1065,6 +1206,7 @@
         btn.textContent = old;
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
+      outs[0].id ? h('button', { class: 'btn', text: '🎬 Make video', title: 'Animate this result into a short video clip', onclick: () => openVideo(outs[cur]) }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', title: 'Use this result as the photo, keeping the prompt so you can tweak it', onclick: () => editFrom(outs[cur], promptText) }) : null,
       promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = userPart(promptText); updateGo(); prompt.focus(); } }) : null);
     wrap.append(stage);
@@ -1354,7 +1496,7 @@
     updateGo();
     restoreLast();
     // Resume edits that were still running when the page closed.
-    lsGet(LS.pending, []).filter((p) => Date.now() - p.created < 6 * 3600e3).reverse().forEach((p) => startJob(p, null));
+    lsGet(LS.pending, []).filter((p) => Date.now() - p.created < (p.kind === 'video' ? 24 : 6) * 3600e3).reverse().forEach((p) => (p.kind === 'video' ? startVideoJob(p) : startJob(p, null)));
     open(shouldAutoOpen());
     // ZenCreator switches pages without reloading. When you go to another tool (Face swap, video, …),
     // the simple editor steps aside; the ✦ Simple editor button brings it back.

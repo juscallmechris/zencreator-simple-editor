@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.21.0 — 2026-12-25
+- **Make video.** Every finished edit has a **🎬 Make video** button. Describe what happens, pick a model (Seedance 2.0 Fast by default, plus Seedance 2.0, Wan 2.7, Wan 2.7 NSFW, Kling 2.6 and Grok 4.1), length, quality, sound and a still camera, and see the credit cost before you start. The clip appears under the Edit button with a player and a Download button, and keeps checking after a reload until it's done. Models your account can't use are hidden.
+
 ## 1.20.0 — 2026-12-25
 - **Saved prompts.** Under the prompt box, tap **＋ Save current** and give it a name. It keeps your words plus the prompt style and its choices (muscle, focus, chest hair, strict rules), and a hand-edited full prompt if you made one. Tap a saved chip to bring it all back in one tap. **Edit** lets you delete saved prompts. They stay on that device and browser.
 
