@@ -4,11 +4,11 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.18.1';
+  const VERSION = '1.21.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
-    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks',
+    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks', saved: 'zcse.saved', video: 'zcse.video',
   };
   const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
 
@@ -85,6 +85,22 @@
     ['Thick & strong', 'Thick and strong: a dense, powerful build with thick traps, chest and arms, and less emphasis on visible abs.'],
   ];
   const MUSCLE_FOCUS = ['Chest', 'Shoulders', 'Arms', 'Abs & core', 'Back & lats', 'Legs'];
+
+  // ---------- Make video (ZenCreator videogen tool) ----------
+  // A short list of image-to-video models from the public API docs. p = credits by duration, one number per resolution in res.
+  const VIDEO_MODELS = [
+    { id: 'seedance_2_0_fast', label: 'Seedance 2.0 Fast', note: 'good and cheap', d: [5, 6, 8, 10, 12, 15], res: ['480p', '720p'], def: '720p', p: { 5: [6, 13], 6: [7, 15], 8: [9, 20], 10: [11, 25], 12: [13, 30], 15: [17, 37] } },
+    { id: 'seedance_2_0', label: 'Seedance 2.0', note: 'smarter, a bit dearer', d: [5, 6, 8, 10, 12, 15], res: ['480p', '720p'], def: '720p', p: { 5: [7, 16], 6: [9, 19], 8: [11, 25], 10: [14, 31], 12: [17, 37], 15: [21, 46] } },
+    { id: 'wan@2.7', label: 'Wan 2.7', note: 'follows the description best', d: [5, 10, 15], res: ['720p', '1080p'], def: '720p', p: { 5: [10, 15], 10: [20, 30], 15: [30, 45] } },
+    { id: 'wan@2.7-nsfw', label: 'Wan 2.7 NSFW', note: 'trusted accounts only', d: [5, 10, 15], res: ['720p', '1080p'], def: '720p', p: { 5: [13, 17], 10: [26, 34], 15: [39, 51] } },
+    { id: 'kling@2.6', label: 'Kling 2.6', note: 'censored, top motion', d: [5, 10], res: ['720p', '1080p'], def: '720p', audioPrice: { 5: [10, 5], 10: [20, 10] } },
+    { id: 'grok@4.1', label: 'Grok 4.1', note: 'censored, always with sound', d: [6, 10], res: ['480p', '720p'], def: '720p', p: { 6: [12, 18], 10: [20, 30] } },
+  ];
+  function videoCost(m, d, r, audio) {
+    if (m.audioPrice) { const x = m.audioPrice[d]; return x ? x[audio ? 0 : 1] : null; }
+    const x = m.p[d]; const i = m.res.indexOf(r);
+    return x && i >= 0 ? x[i] : null;
+  }
 
   // Approximate credits per image, from the published price examples. null = unknown.
   function costPerImage(model, tier) {
@@ -453,6 +469,55 @@
   .prompt{white-space:pre-wrap;word-break:break-word;background:#0e0f13;border-radius:10px;padding:10px;font-size:14px;max-height:160px;overflow:auto}
   .fab{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483645;background:linear-gradient(90deg,#7c5cff,#b14cff);color:#fff;border:0;border-radius:999px;padding:11px 16px;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
   a{color:#b9a8ff}
+  /* Light minimal look (1.19.0) */
+  .root{background:#fafafa;color:#111;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif}
+  header{border-bottom:0;padding:14px 18px}
+  header .title{font-weight:600;font-size:15px;letter-spacing:-.01em}
+  .credits{background:none;color:#777;padding:0;font-size:13px}
+  .tabs{padding:0 18px;gap:20px;border-bottom:1px solid #ececec}
+  .tab{flex:0 0 auto;max-width:none;padding:10px 0;color:#999;font-weight:500;border-bottom-width:1px}
+  .tab.on{color:#111;border-color:#111}
+  main{padding:20px 18px calc(32px + env(safe-area-inset-bottom))}
+  .wrap{gap:22px}
+  .btn{background:#fff;border:1px solid #e3e3e3;border-radius:8px;color:#222;font-weight:500}
+  .btn:hover{background:#f3f3f3}
+  .btn.primary{background:#111;color:#fff;border:0;border-radius:10px;font-weight:600;font-size:15px}
+  .btn.ghost{background:none;border-color:transparent;color:#777}
+  .drop{background:#fff;border:1px dashed #d9d9d9;border-radius:12px;color:#999}
+  .drop.over{border-color:#111}
+  .thumb{border-radius:8px;background:#eee repeating-conic-gradient(#ddd 0 25%,#eee 0 50%) 0 0/12px 12px}
+  textarea,input,select{background:#fff;border:1px solid #e3e3e3;border-radius:10px;color:#111}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:#111}
+  label.f{text-transform:none;letter-spacing:0;font-weight:500;color:#888;font-size:13px}
+  .chip{background:#fff;border:1px solid #e3e3e3;color:#444;border-radius:999px;padding:6px 12px}
+  .chip.on{background:#111;border-color:#111;color:#fff}
+  .muted{color:#888}
+  details summary{color:#666;font-weight:500}
+  .job{background:#fff;border:1px solid #ececec;border-radius:12px}
+  .spin{border-color:#ddd;border-top-color:#111}
+  .hist button{background:#f0f0f0;border-radius:8px}
+  .outs img.on{border-color:#111}
+  .sheet .card{background:#fff}
+  .prompt{background:#f5f5f5;color:#111}
+  .err{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+  .ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+  .fab{background:#111;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+  input[type=checkbox]{accent-color:#111;width:auto}
+  a{color:#111}
+  .ba,.ba .before{background:#eee repeating-conic-gradient(#ddd 0 25%,#eee 0 50%) 0 0/20px 20px}
+  .ba .lbl{color:#fff}
+  .thumb .x,.thumb .badge{color:#fff}
+  .more{border-top:1px solid #ececec;border-bottom:1px solid #ececec;padding:6px 0}
+  .more[open]{padding-bottom:12px}
+  .more summary{display:flex;align-items:center;gap:8px;list-style:none;color:#222;padding:8px 0}
+  .more summary::-webkit-details-marker{display:none}
+  .more summary::after{content:'+';margin-left:auto;color:#999;font-weight:400;font-size:18px}
+  .more[open] summary::after{content:'\\2212'}
+  .more summary b{white-space:nowrap;flex:none;font-weight:600}
+  .more .sum{color:#999;font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .chip.add{border-style:dashed;color:#777;background:none}
+  .chip.del{border-color:#fecdd3;color:#9f1239}
+  .more .in{display:flex;flex-direction:column;gap:8px;padding-top:4px}
   `;
 
   // ---------- mount ----------
@@ -464,7 +529,7 @@
   shadow.append(fab, root);
 
   let tab = 'edit';
-  const title = h('div', { class: 'title' }, 'Image Editor', h('span', { style: 'font-weight:400;font-size:12px;color:#8d8f9c;margin-left:6px', text: 'v' + VERSION }));
+  const title = h('div', { class: 'title' }, 'Image Editor', h('span', { style: 'font-weight:400;font-size:12px;color:#999;margin-left:6px', text: 'v' + VERSION }));
   const credits = h('span', { class: 'credits', hidden: true });
   const tabEdit = h('button', { class: 'tab on', text: 'Edit', onclick: () => setTab('edit') });
   const tabHist = h('button', { class: 'tab', text: 'History', onclick: () => setTab('history') });
@@ -572,6 +637,49 @@
   const chips = h('div', { class: 'chips' }, chipBtns);
   const bgNote = h('div', { class: 'ok', hidden: true });
 
+  // ---------- saved prompts ----------
+  // A saved prompt keeps your words plus the prompt style and its choices, and a hand-edited full prompt if there is one.
+  const PRESET_KEYS = ['style', 'muscleType', 'muscleFocus', 'chestHair', 'strict', 'keepRules'];
+  let savedEdit = false;
+  const savedChips = h('div', { class: 'chips' });
+  const savedBox = h('div', { class: 'wrap', style: 'gap:6px' }, h('div', { class: 'muted', text: 'Saved prompts' }), savedChips);
+  const getSaved = () => { const v = lsGet(LS.saved, []); return Array.isArray(v) ? v : []; };
+  function applySaved(sp) {
+    prompt.value = sp.text || '';
+    PRESET_KEYS.forEach((k) => { if (k in (sp.settings || {})) settings[k] = k === 'muscleFocus' ? (sp.settings[k] || []).slice() : sp.settings[k]; });
+    saveSettings();
+    customFull = sp.full != null ? sp.full : null;
+    chkStrict.checked = settings.strict !== false;
+    chkKeep.checked = settings.keepRules !== false;
+    renderMuscle(); renderHair(); renderStyle(); updateGo();
+  }
+  function saveCurrent() {
+    const text = prompt.value.trim();
+    if (!text && !settings.style && customFull == null) { showMsg(editMsg, 'Type a prompt or pick a style first, then save it.'); return; }
+    const suggest = (text || (styleOf(settings.style) || {}).label || 'My prompt').slice(0, 28);
+    const name = (window.prompt('Name this prompt', suggest) || '').trim();
+    if (!name) return;
+    const st = {}; PRESET_KEYS.forEach((k) => { st[k] = k === 'muscleFocus' ? settings[k].slice() : settings[k]; });
+    const list = getSaved().filter((x) => x.name !== name);
+    list.push({ name, text, settings: st, full: customFull != null ? customFull : null, at: Date.now() });
+    lsSet(LS.saved, list); renderSaved();
+  }
+  function renderSaved() {
+    const list = getSaved();
+    if (!list.length) savedEdit = false;
+    savedChips.textContent = '';
+    list.forEach((sp) => {
+      const b = h('button', { class: 'chip' + (savedEdit ? ' del' : ''), text: (savedEdit ? '× ' : '') + sp.name, title: sp.text || '', onclick: () => {
+        if (savedEdit) { if (window.confirm('Delete "' + sp.name + '"?')) { lsSet(LS.saved, getSaved().filter((x) => x.name !== sp.name)); renderSaved(); } return; }
+        applySaved(sp);
+      } });
+      savedChips.append(b);
+    });
+    if (!savedEdit) savedChips.append(h('button', { class: 'chip add', text: '＋ Save current', onclick: saveCurrent }));
+    if (list.length) savedChips.append(h('button', { class: 'chip add', text: savedEdit ? 'Done' : 'Edit', onclick: () => { savedEdit = !savedEdit; renderSaved(); } }));
+  }
+
+
   // Default prompt switch + musculature presets
   const chkStrict = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.strict = chkStrict.checked; saveSettings(); updateGo(); } });
   chkStrict.checked = settings.strict !== false;
@@ -634,10 +742,28 @@
   // Off by default and turned off again for every new photo: any jewelry wording makes the model add
   // jewelry to photos that have none, so the text is only sent when you switch this on for a photo with jewelry.
   const chkSparkle = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { sparkleOn = chkSparkle.checked; updateGo(); } });
-  const muscleBox = h('div', { class: 'wrap', style: 'gap:8px' },
-    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, styleNote, keepRow,
-    h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
-    ...defaultBits,
+  // Style options fold away behind one tap; the summary line shows what is switched on.
+  const moreName = h('b'); const moreSum = h('span', { class: 'sum' });
+  const moreBox = h('details', { class: 'more' }, h('summary', null, moreName, moreSum),
+    h('div', { class: 'in' }, styleNote, keepRow,
+      h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
+      ...defaultBits));
+  function renderMore() {
+    const m = settings.style === 'muscle';
+    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : 'Preservation';
+    const on = [];
+    if (m) {
+      if (settings.muscleType) on.push(settings.muscleType);
+      settings.muscleFocus.forEach((f) => on.push(f));
+      const hc = CHEST_HAIR_OPTS.find((x) => x[0] === settings.chestHair);
+      if (hc && settings.chestHair !== 'off') on.push('Chest hair: ' + hc[1].toLowerCase());
+      if (!settings.muscleType && !settings.muscleFocus.length && settings.strict !== false) on.push('Body unchanged');
+    } else if (!settings.style) on.push(settings.keepRules !== false ? 'Strict rules on' : 'Blank slate');
+    if (sparkleOn) on.push('Sparkle');
+    moreSum.textContent = on.length ? on.join(' · ') : 'Nothing extra';
+  }
+  const muscleBox = h('div', { class: 'wrap', style: 'gap:10px' },
+    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, moreBox,
     promptDetails);
   renderStyle();
   const hasMuscle = () => !!(MUSCLE_TYPES.find((x) => x[0] === settings.muscleType) || settings.muscleFocus.length);
@@ -728,7 +854,8 @@
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
   const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo, the prompt and all prompt presets', onclick: () => clearEditor() });
-  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, savedBox, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
+  renderSaved();
 
   function estimate() {
     const per = costPerImage(effModel(), effTier());
@@ -737,6 +864,7 @@
     return per * n;
   }
   function updateGo() {
+    if (typeof renderMore === 'function') renderMore();
     const est = estimate();
     goBtn.textContent = busy ? 'Starting…' : 'Edit' + (est != null ? ' · ≈' + est + ' credit' + (est === 1 ? '' : 's') : '');
     goBtn.disabled = busy || !inputs.length || !buildPrompt();
@@ -916,6 +1044,131 @@
   }
   function dropPending(id) { lsSet(LS.pending, lsGet(LS.pending, []).filter((p) => p.id !== id)); }
 
+  // ---------- Make video ----------
+  let videoSchema = null;
+  async function videoInfo() {
+    if (videoSchema) return videoSchema;
+    try { const t = await pub('/api/public/v1/tools/videogen'); videoSchema = (t && t.input_schema && t.input_schema.properties) || {}; }
+    catch (e) { videoSchema = {}; }
+    return videoSchema;
+  }
+  function openVideo(o) {
+    const vs = Object.assign({ model: 'seedance_2_0_fast', duration: 5, resolution: '720p', audio: true, fixed: false }, lsGet(LS.video, {}));
+    const desc = h('textarea', { placeholder: 'What happens? e.g. "He slowly turns his head toward the camera and smiles"', style: 'min-height:80px' });
+    const modelSel = h('select');
+    const durChips = h('div', { class: 'chips' }); const resChips = h('div', { class: 'chips' });
+    const chkAudio = h('input', { type: 'checkbox', style: 'width:auto' }); chkAudio.checked = vs.audio !== false;
+    const chkFixed = h('input', { type: 'checkbox', style: 'width:auto' }); chkFixed.checked = !!vs.fixed;
+    const note = h('div', { class: 'muted' }); const msg = h('div', { hidden: true });
+    const startBtn = h('button', { class: 'btn primary', text: 'Make video' });
+    let models = VIDEO_MODELS.slice();
+    const mdl = () => models.find((m) => m.id === vs.model) || models[0];
+    function fixVs() {
+      const m = mdl(); vs.model = m.id;
+      if (!m.d.includes(+vs.duration)) vs.duration = m.d[0];
+      if (!m.res.includes(vs.resolution)) vs.resolution = m.res.includes(m.def) ? m.def : m.res[0];
+    }
+    function render() {
+      fixVs(); const m = mdl();
+      modelSel.textContent = '';
+      models.forEach((x) => modelSel.append(h('option', { value: x.id, text: x.label + ' · ' + x.note, selected: x.id === m.id })));
+      durChips.textContent = '';
+      m.d.forEach((d) => durChips.append(h('button', { class: 'chip' + (+vs.duration === d ? ' on' : ''), text: d + ' s', onclick: () => { vs.duration = d; render(); } })));
+      resChips.textContent = '';
+      m.res.forEach((r) => resChips.append(h('button', { class: 'chip' + (vs.resolution === r ? ' on' : ''), text: r, onclick: () => { vs.resolution = r; render(); } })));
+      const c = videoCost(m, +vs.duration, vs.resolution, chkAudio.checked);
+      startBtn.textContent = 'Make video' + (c != null ? ' · ≈' + c + ' credits' : '');
+      note.textContent = 'Videos take a few minutes. You can close this; the clip shows up under the Edit button when it is ready.';
+      vs.audio = chkAudio.checked; vs.fixed = chkFixed.checked; lsSet(LS.video, vs);
+    }
+    modelSel.addEventListener('change', () => { vs.model = modelSel.value; render(); });
+    chkAudio.addEventListener('change', render); chkFixed.addEventListener('change', render);
+    startBtn.addEventListener('click', async () => {
+      if (!getKey()) { showSettings('Add your API key first.'); return; }
+      startBtn.disabled = true; showMsg(msg, '');
+      try {
+        const sc = await videoInfo();
+        const durEnum = sc.duration && sc.duration.enum;
+        const asString = Array.isArray(durEnum) && typeof durEnum[0] === 'string';
+        const input = { ref_asset: o.id, prompt: desc.value.trim(), model: vs.model, duration: asString ? String(vs.duration) : +vs.duration, resolution: vs.resolution, generate_audio: chkAudio.checked, camera_fixed: chkFixed.checked };
+        const idem = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random();
+        const g = await pub('/api/public/v1/generations', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idem }, body: JSON.stringify({ tool: 'videogen', input }) });
+        const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
+        if (!gid) throw new ApiError('Video started, but no id came back. Check the full site in a few minutes.', 0);
+        const m = mdl();
+        const job = { id: gid, kind: 'video', prompt: input.prompt || 'Video', label: m.label + ' · ' + vs.duration + ' s · ' + vs.resolution, poster: o.preview || o.full || null, created: Date.now() };
+        const pend = lsGet(LS.pending, []); pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
+        closeSheet(); setTab('edit');
+        startVideoJob(job);
+        refreshBalance();
+        main.scrollTop = main.scrollHeight;
+      } catch (e) {
+        showMsg(msg, e.message || String(e));
+      } finally { startBtn.disabled = false; }
+    });
+    openSheet(
+      h('div', { style: 'font-weight:600;font-size:17px', text: 'Make a video from this result' }),
+      h('img', { src: o.preview || o.full, alt: '', style: 'width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#eee' }),
+      h('label', { class: 'f' }, 'What happens', desc),
+      h('label', { class: 'f' }, 'Model', modelSel),
+      h('div', { class: 'muted', text: 'Length' }), durChips,
+      h('div', { class: 'muted', text: 'Quality' }), resChips,
+      h('label', { class: 'row' }, chkAudio, h('span', { text: 'Sound' }), h('span', { class: 'muted', text: '· where the model supports it' })),
+      h('label', { class: 'row' }, chkFixed, h('span', { text: 'Keep the camera still' })),
+      note, msg, startBtn);
+    render();
+    desc.focus();
+    // Hide models this account can't use, once the tool's own list is known.
+    videoInfo().then((sc) => {
+      const en = sc.model && sc.model.enum;
+      if (Array.isArray(en) && en.length) { const k = VIDEO_MODELS.filter((m) => en.includes(m.id)); if (k.length) { models = k; render(); } }
+    });
+  }
+  function startVideoJob(job) {
+    const status = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Queued…');
+    const body = h('div', { class: 'wrap', style: 'gap:10px' });
+    const card = h('div', { class: 'job' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: '🎬 ' + job.prompt }), status),
+      h('div', { class: 'muted', text: job.label || '' }),
+      body);
+    if (job.poster) body.append(h('img', { src: job.poster, alt: '', style: 'width:100%;max-height:40vh;object-fit:contain;border-radius:10px;opacity:.6' }));
+    jobs.prepend(card);
+    let tries = 0;
+    const tick = async () => {
+      tries++;
+      try {
+        const s = await pub('/api/public/v1/generations/' + encodeURIComponent(job.id));
+        const st = (s && (s.status || (s.generation && s.generation.status))) || 'processing';
+        if (st === 'queued' || st === 'processing') {
+          const mins = Math.floor((Date.now() - job.created) / 60000);
+          status.textContent = ''; status.append(h('span', { class: 'spin' }), (st === 'queued' ? 'Queued' : 'Making video') + (mins ? ' · ' + mins + ' min' : '') + '…');
+          setTimeout(tick, 15000);
+          return;
+        }
+        dropPending(job.id);
+        body.textContent = '';
+        if (st === 'failed') {
+          status.textContent = '';
+          body.append(h('div', { class: 'err', text: 'Video failed' + (s.error ? ': ' + (s.error.message || s.error) : '.') + ' Credits are refunded automatically.' }));
+          return;
+        }
+        const res = await pub('/api/public/v1/generations/' + encodeURIComponent(job.id) + '/result');
+        const o = (res && Array.isArray(res.outputs) && res.outputs.find((x) => x && (x.url || x.download_url))) || null;
+        if (!o) { status.textContent = ''; body.append(h('div', { class: 'err', text: 'Finished, but no video came back. Check the full site.' })); return; }
+        status.textContent = 'Done';
+        const src = o.url || o.download_url;
+        body.append(h('video', { src, controls: true, playsinline: true, loop: true, preload: 'metadata', poster: job.poster || null, style: 'width:100%;max-height:62vh;border-radius:12px;background:#000' }),
+          h('div', { class: 'row' }, h('button', { class: 'btn', text: '⬇︎ Download video', onclick: () => saveImage(o.download_url || src, 'zencreator-video') })));
+        refreshBalance();
+      } catch (e) {
+        if (e.status === 429 || e.status >= 500 || e.status === 0) { setTimeout(tick, 20000); return; }
+        status.textContent = '';
+        body.append(h('div', { class: 'err', text: e.message || String(e) }));
+      }
+    };
+    setTimeout(tick, 5000);
+  }
+
   // Before/after compare + actions for a set of outputs
   function resultView(outs, beforeUrl, promptText, beforeFull, maskUrl) {
     let cur = 0;
@@ -953,6 +1206,7 @@
         btn.textContent = old;
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
+      outs[0].id ? h('button', { class: 'btn', text: '🎬 Make video', title: 'Animate this result into a short video clip', onclick: () => openVideo(outs[cur]) }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', title: 'Use this result as the photo, keeping the prompt so you can tweak it', onclick: () => editFrom(outs[cur], promptText) }) : null,
       promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = userPart(promptText); updateGo(); prompt.focus(); } }) : null);
     wrap.append(stage);
@@ -1242,7 +1496,7 @@
     updateGo();
     restoreLast();
     // Resume edits that were still running when the page closed.
-    lsGet(LS.pending, []).filter((p) => Date.now() - p.created < 6 * 3600e3).reverse().forEach((p) => startJob(p, null));
+    lsGet(LS.pending, []).filter((p) => Date.now() - p.created < (p.kind === 'video' ? 24 : 6) * 3600e3).reverse().forEach((p) => (p.kind === 'video' ? startVideoJob(p) : startJob(p, null)));
     open(shouldAutoOpen());
     // ZenCreator switches pages without reloading. When you go to another tool (Face swap, video, …),
     // the simple editor steps aside; the ✦ Simple editor button brings it back.

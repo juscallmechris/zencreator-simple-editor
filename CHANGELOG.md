@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.21.0 — 2026-12-25
+- **Make video.** Every finished edit has a **🎬 Make video** button. Describe what happens, pick a model (Seedance 2.0 Fast by default, plus Seedance 2.0, Wan 2.7, Wan 2.7 NSFW, Kling 2.6 and Grok 4.1), length, quality, sound and a still camera, and see the credit cost before you start. The clip appears under the Edit button with a player and a Download button, and keeps checking after a reload until it's done. Models your account can't use are hidden.
+
+## 1.20.0 — 2026-12-25
+- **Saved prompts.** Under the prompt box, tap **＋ Save current** and give it a name. It keeps your words plus the prompt style and its choices (muscle, focus, chest hair, strict rules), and a hand-edited full prompt if you made one. Tap a saved chip to bring it all back in one tap. **Edit** lets you delete saved prompts. They stay on that device and browser.
+
+## 1.19.0 — 2026-12-25
+- **New light, minimal look.** Off-white background, black buttons and selected choices, no purple or gradients, flatter tabs and lighter borders.
+- **Style options fold away.** The muscle, chest hair, strict rules and Jewelry sparkle choices, and their helper text, now sit in one tap-to-open section under the prompt style. Its header shows what's switched on (for example "Legs · Chest hair: keep as is"). Everything works the same as before.
+
 ## 1.18.1 — 2026-12-23
 - **Muscle edits keep clothes on.** A muscle preset (for example Legs) could turn long pants into shorts or bare covered skin to show the muscles. Every muscle edit now says to keep what the subject is wearing exactly as it is, with covered areas staying covered, and to show the bigger muscles only through how the fabric fits.
 

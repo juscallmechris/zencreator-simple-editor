@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ZenCreator Simple Editor",
-  "version": "1.18.1",
+  "version": "1.21.0",
   "description": "A clean, one-screen interface for ZenCreator's Image Editor: upload, describe, edit, compare, download, history.",
   "content_scripts": [
     {
