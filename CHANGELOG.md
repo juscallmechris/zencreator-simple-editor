@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.20.0 — 2026-12-25
+- **Saved prompts.** Under the prompt box, tap **＋ Save current** and give it a name. It keeps your words plus the prompt style and its choices (muscle, focus, chest hair, strict rules), and a hand-edited full prompt if you made one. Tap a saved chip to bring it all back in one tap. **Edit** lets you delete saved prompts. They stay on that device and browser.
+
 ## 1.19.0 — 2026-12-25
 - **New light, minimal look.** Off-white background, black buttons and selected choices, no purple or gradients, flatter tabs and lighter borders.
 - **Style options fold away.** The muscle, chest hair, strict rules and Jewelry sparkle choices, and their helper text, now sit in one tap-to-open section under the prompt style. Its header shows what's switched on (for example "Legs · Chest hair: keep as is"). Everything works the same as before.

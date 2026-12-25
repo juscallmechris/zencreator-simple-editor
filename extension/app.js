@@ -4,11 +4,11 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.19.0';
+  const VERSION = '1.20.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
-    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks',
+    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks', saved: 'zcse.saved',
   };
   const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
 
@@ -499,6 +499,8 @@
   .more[open] summary::after{content:'\\2212'}
   .more summary b{white-space:nowrap;flex:none;font-weight:600}
   .more .sum{color:#999;font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .chip.add{border-style:dashed;color:#777;background:none}
+  .chip.del{border-color:#fecdd3;color:#9f1239}
   .more .in{display:flex;flex-direction:column;gap:8px;padding-top:4px}
   `;
 
@@ -618,6 +620,49 @@
   } }));
   const chips = h('div', { class: 'chips' }, chipBtns);
   const bgNote = h('div', { class: 'ok', hidden: true });
+
+  // ---------- saved prompts ----------
+  // A saved prompt keeps your words plus the prompt style and its choices, and a hand-edited full prompt if there is one.
+  const PRESET_KEYS = ['style', 'muscleType', 'muscleFocus', 'chestHair', 'strict', 'keepRules'];
+  let savedEdit = false;
+  const savedChips = h('div', { class: 'chips' });
+  const savedBox = h('div', { class: 'wrap', style: 'gap:6px' }, h('div', { class: 'muted', text: 'Saved prompts' }), savedChips);
+  const getSaved = () => { const v = lsGet(LS.saved, []); return Array.isArray(v) ? v : []; };
+  function applySaved(sp) {
+    prompt.value = sp.text || '';
+    PRESET_KEYS.forEach((k) => { if (k in (sp.settings || {})) settings[k] = k === 'muscleFocus' ? (sp.settings[k] || []).slice() : sp.settings[k]; });
+    saveSettings();
+    customFull = sp.full != null ? sp.full : null;
+    chkStrict.checked = settings.strict !== false;
+    chkKeep.checked = settings.keepRules !== false;
+    renderMuscle(); renderHair(); renderStyle(); updateGo();
+  }
+  function saveCurrent() {
+    const text = prompt.value.trim();
+    if (!text && !settings.style && customFull == null) { showMsg(editMsg, 'Type a prompt or pick a style first, then save it.'); return; }
+    const suggest = (text || (styleOf(settings.style) || {}).label || 'My prompt').slice(0, 28);
+    const name = (window.prompt('Name this prompt', suggest) || '').trim();
+    if (!name) return;
+    const st = {}; PRESET_KEYS.forEach((k) => { st[k] = k === 'muscleFocus' ? settings[k].slice() : settings[k]; });
+    const list = getSaved().filter((x) => x.name !== name);
+    list.push({ name, text, settings: st, full: customFull != null ? customFull : null, at: Date.now() });
+    lsSet(LS.saved, list); renderSaved();
+  }
+  function renderSaved() {
+    const list = getSaved();
+    if (!list.length) savedEdit = false;
+    savedChips.textContent = '';
+    list.forEach((sp) => {
+      const b = h('button', { class: 'chip' + (savedEdit ? ' del' : ''), text: (savedEdit ? '× ' : '') + sp.name, title: sp.text || '', onclick: () => {
+        if (savedEdit) { if (window.confirm('Delete "' + sp.name + '"?')) { lsSet(LS.saved, getSaved().filter((x) => x.name !== sp.name)); renderSaved(); } return; }
+        applySaved(sp);
+      } });
+      savedChips.append(b);
+    });
+    if (!savedEdit) savedChips.append(h('button', { class: 'chip add', text: '＋ Save current', onclick: saveCurrent }));
+    if (list.length) savedChips.append(h('button', { class: 'chip add', text: savedEdit ? 'Done' : 'Edit', onclick: () => { savedEdit = !savedEdit; renderSaved(); } }));
+  }
+
 
   // Default prompt switch + musculature presets
   const chkStrict = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.strict = chkStrict.checked; saveSettings(); updateGo(); } });
@@ -793,7 +838,8 @@
   const jobs = h('div', { class: 'wrap', style: 'gap:12px' });
 
   const clearBtn = h('button', { class: 'btn ghost sm', text: 'Start over', title: 'Remove the photo, the prompt and all prompt presets', onclick: () => clearEditor() });
-  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
+  editView.append(fileInput, drop, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:-8px' }, clearBtn), h('div', null, prompt), chips, savedBox, bgNote, muscleBox, h('div', null, optSummary, opts), multiNote, goBtn, editMsg, jobs);
+  renderSaved();
 
   function estimate() {
     const per = costPerImage(effModel(), effTier());
