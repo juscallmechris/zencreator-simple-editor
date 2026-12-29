@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.23.0';
+  const VERSION = '1.23.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -523,6 +523,9 @@
   .swapGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .swapSlot{padding:12px;min-height:170px;display:flex;align-items:center;justify-content:center}
   .swapSlot .thumb{width:100%}
+  .viewer .btn,.zbar .btn{background:rgba(40,40,40,.85);color:#fff;border-color:rgba(255,255,255,.22)}
+  .zbar .btn.on{background:#fff;color:#111;border-color:#fff}
+  .viewer .zpct{color:#eee}
   .more .in{display:flex;flex-direction:column;gap:8px;padding-top:4px}
   `;
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.23.1 — 2026-12-29
+- Fixed the zoom viewer's top buttons (Close, −, +, Hold: before, download), which had dark text on dark buttons since the light look. They're white again.
+
 ## 1.23.0 — 2026-12-29
 - **Reduce quality** prompt style: makes a photo look like an ordinary, unedited phone photo while keeping the person, pose, clothes and background the same. It sends your prompt word for word; ZenCreator's image editor has no separate negative prompt, so the negative list goes in as an AVOID section. Anything you type is added as an extra request.
 - Every result (edits and face swaps) has **📱 Reduce quality**, which opens it in the editor with that style picked, ready to send.
