@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.0 — 2026-12-29
+- **Photo quality: Reduce · Keep as is · Improve.** One choice under the prompt style, set to **Keep as is** by default, so an edit no longer changes the photo's quality on its own: every prompt now asks to keep the same sharpness, noise, colors and exposure. **Reduce** is your phone-photo prompt (with no style picked it's sent word for word, as before). **Improve** sharpens and cleans up the photo while keeping it natural. Plastic gloss sets its own look, so the choice is hidden there. The old Reduce quality style is now this Reduce option.
+- **Sub-presets ("Add to it").** **Muscle** can add **Clean up room**. The prompts aren't just stuck together: the main style's "keep everything else" rules are loosened only for what you picked (for example, the "50% unchanged" rule is dropped when Reduce or Improve is on, since those change the whole image). Switching the main style clears the add-on, Start over resets everything, and saved prompts remember both.
+- The **📱 Reduce quality** button on results now opens the result with Photo quality set to Reduce.
+
 ## 1.24.0 — 2026-12-29
 - **Clean up room** prompt style: tidies the space around the person (clutter, trash, stray clothes, stains, mess) so it looks freshly cleaned. The room keeps its walls, furniture, layout, colors and light, and the person stays exactly the same. Anything you type is added as an extra request. The prompt names kinds of mess but no furniture or decor, because named things tend to get added.
 

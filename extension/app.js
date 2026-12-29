@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.24.0';
+  const VERSION = '1.25.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -137,15 +137,33 @@
   const STYLES = [
     { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
     { id: 'clean', label: 'Clean up room', note: 'Clean up room: tidies the space around the person (clutter, trash, mess) so it looks freshly cleaned, while it stays the same room and the person stays exactly the same. Anything you type is added as an extra request, e.g. "also clear the nightstand".', text: CLEAN_PROMPT },
-    { id: 'phone', label: 'Reduce quality', note: 'Reduce quality: makes the photo look like an ordinary, unedited phone photo (softer, a little noise, muted colors) while keeping everything in it the same. Anything you type is added as an extra request.', text: PHONE_PROMPT },
     { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
   ];
   const styleOf = (id) => STYLES.find((x) => x.id === id) || null;
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '', keepRules: true };
+  // Sub-presets: extras that can ride along with a main style. Each one changes only its own part;
+  // the main style's "keep everything else" rules are loosened just enough to allow it (see builtPrompt).
+  const ADDON_TEXT = {
+    clean: 'ROOM CLEAN-UP (also requested):\nTidy the space around the subject: remove loose clutter, trash, wrappers, empty containers, stray clothing, piles, cables, stains, smudges and dust, and straighten what stays so surfaces look clear and fabrics look neat. Keep the room itself as it is: same walls, floor, windows, doors, large furniture, layout, colors, materials and lighting. Add nothing new and do not redecorate.',
+    phone: 'PHOTO LOOK (also requested):\nRender the whole finished image like an ordinary, unedited smartphone photo: slightly soft focus, subtle sensor noise and grain, mild JPEG compression, slightly muted colors, limited dynamic range, imperfect white balance and natural, unretouched skin. Avoid studio lighting, HDR, ultra-sharp detail, professional color grading, airbrushing, beauty filters, plastic skin and a CGI look.',
+  };
+  ADDON_TEXT.improve = 'PHOTO QUALITY (also requested):\nImprove the photo quality while keeping it natural and true to the original: sharper focus and finer detail, cleaner noise, balanced exposure and white balance, natural colors and realistic skin texture with visible pores. No airbrushing, plastic skin, over-sharpening, HDR look or added glow; it must still look like a real photograph, not CGI.';
+  ADDON_TEXT.keepq = 'PHOTO QUALITY:\nKeep the image quality exactly as in the original photo: the same sharpness, detail, noise and grain, compression, colors, saturation, contrast, exposure and white balance. Do not enhance, sharpen, smooth, denoise or degrade the image.';
+  const ADDON_LABEL = { clean: 'Clean up room' };
+  const ADDONS_FOR = { muscle: ['clean'] };
+  // Photo quality: one choice for every style except Plastic gloss (which sets its own look). "Keep" is the default.
+  const QUALITY_OPTS = [['reduce', 'Reduce'], ['keep', 'Keep as is'], ['improve', 'Improve']];
+  const QUALITY_KEY = { reduce: 'phone', keep: 'keepq', improve: 'improve' };
+  const qualityApplies = () => settings.style !== 'gloss';
+  const qualityAddon = () => (qualityApplies() ? QUALITY_KEY[settings.quality] || 'keepq' : null);
+  const addonsOn = () => [...(ADDONS_FOR[settings.style] || []).filter((a) => (settings.addons || []).includes(a)), ...(settings.style && qualityAddon() ? [qualityAddon()] : [])];
+  const IMPROVE_REQ = 'Improve the quality of this photo while keeping it natural and true to the original: sharper focus and finer detail, cleaner noise, balanced exposure and white balance, natural colors and realistic skin texture with visible pores. No airbrushing, plastic skin, over-sharpening, HDR look or added glow; it must still look like a real photograph, not CGI.';
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '', keepRules: true, addons: [], quality: 'keep' };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
   const settings = Object.assign({}, DEFAULTS, stored);
+  if (settings.style === 'phone') { settings.style = ''; settings.quality = 'reduce'; }
+  if (!['reduce', 'keep', 'improve'].includes(settings.quality)) settings.quality = 'keep';
   if (settings.model === 'BACKGROUND_REMOVER') settings.model = DEFAULTS.model; // not usable through the API
   const saveSettings = () => lsSet(LS.settings, settings);
   saveSettings();
@@ -659,14 +677,14 @@
 
   // ---------- saved prompts ----------
   // A saved prompt keeps your words plus the prompt style and its choices, and a hand-edited full prompt if there is one.
-  const PRESET_KEYS = ['style', 'muscleType', 'muscleFocus', 'chestHair', 'strict', 'keepRules'];
+  const PRESET_KEYS = ['style', 'muscleType', 'muscleFocus', 'chestHair', 'strict', 'keepRules', 'addons', 'quality'];
   let savedEdit = false;
   const savedChips = h('div', { class: 'chips' });
   const savedBox = h('div', { class: 'wrap', style: 'gap:6px' }, h('div', { class: 'muted', text: 'Saved prompts' }), savedChips);
   const getSaved = () => { const v = lsGet(LS.saved, []); return Array.isArray(v) ? v : []; };
   function applySaved(sp) {
     prompt.value = sp.text || '';
-    PRESET_KEYS.forEach((k) => { if (k in (sp.settings || {})) settings[k] = k === 'muscleFocus' ? (sp.settings[k] || []).slice() : sp.settings[k]; });
+    PRESET_KEYS.forEach((k) => { if (k in (sp.settings || {})) settings[k] = (k === 'muscleFocus' || k === 'addons') ? (sp.settings[k] || []).slice() : sp.settings[k]; });
     saveSettings();
     customFull = sp.full != null ? sp.full : null;
     chkStrict.checked = settings.strict !== false;
@@ -679,7 +697,7 @@
     const suggest = (text || (styleOf(settings.style) || {}).label || 'My prompt').slice(0, 28);
     const name = (window.prompt('Name this prompt', suggest) || '').trim();
     if (!name) return;
-    const st = {}; PRESET_KEYS.forEach((k) => { st[k] = k === 'muscleFocus' ? settings[k].slice() : settings[k]; });
+    const st = {}; PRESET_KEYS.forEach((k) => { st[k] = (k === 'muscleFocus' || k === 'addons') ? (settings[k] || []).slice() : settings[k]; });
     const list = getSaved().filter((x) => x.name !== name);
     list.push({ name, text, settings: st, full: customFull != null ? customFull : null, at: Date.now() });
     lsSet(LS.saved, list); renderSaved();
@@ -736,12 +754,27 @@
   const keepRow = h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkKeep, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Strict preservation rules' }), h('span', { class: 'muted', text: ' · keep everything as in the photo except what you ask for (Strict Edit Constraints). Turn off for a blank slate.' })));
   const styleChips = h('div', { class: 'chips' });
   const styleNote = h('div', { class: 'muted' });
+  const addonChips = h('div', { class: 'chips' });
+  const addonRow = h('div', { class: 'wrap', style: 'gap:6px' }, h('div', { class: 'muted', text: 'Add to it (optional)' }), addonChips);
+  const qualityChips = h('div', { class: 'chips' });
+  const qualityRow = h('div', { class: 'wrap', style: 'gap:6px' }, h('div', { class: 'muted', text: 'Photo quality' }), qualityChips);
   function renderStyle() {
     styleChips.textContent = '';
     STYLES.forEach((st) => styleChips.append(h('button', { class: 'chip' + (settings.style === st.id ? ' on' : ''), text: st.label, onclick: () => {
-      settings.style = settings.style === st.id ? '' : st.id; saveSettings(); renderStyle(); updateGo();
+      settings.style = settings.style === st.id ? '' : st.id; settings.addons = []; saveSettings(); renderStyle(); updateGo();
     } })));
     const st = styleOf(settings.style);
+    const can = ADDONS_FOR[settings.style] || [];
+    if (!Array.isArray(settings.addons)) settings.addons = [];
+    addonRow.hidden = !can.length;
+    addonChips.textContent = '';
+    can.forEach((a) => addonChips.append(h('button', { class: 'chip' + (settings.addons.includes(a) ? ' on' : ''), text: '+ ' + ADDON_LABEL[a], onclick: () => {
+      const i = settings.addons.indexOf(a); if (i >= 0) settings.addons.splice(i, 1); else settings.addons.push(a);
+      saveSettings(); renderStyle(); updateGo();
+    } })));
+    qualityRow.hidden = !qualityApplies();
+    qualityChips.textContent = '';
+    QUALITY_OPTS.forEach(([q, l]) => qualityChips.append(h('button', { class: 'chip' + (settings.quality === q ? ' on' : ''), text: l, onclick: () => { settings.quality = q; saveSettings(); renderStyle(); updateGo(); } })));
     defaultBits.forEach((n) => { n.hidden = settings.style !== 'muscle'; });
     keepRow.hidden = !!settings.style;
     styleNote.textContent = st ? st.note + ' Tap it again for none.' : (settings.keepRules !== false ? 'None picked: your words plus the preservation rules below are sent.' : 'None picked: only what you type is sent, nothing added.') + ' Pick a style to build on.';
@@ -770,7 +803,7 @@
       ...defaultBits));
   function renderMore() {
     const m = settings.style === 'muscle';
-    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : (settings.style === 'phone' || settings.style === 'clean') ? 'Options' : 'Preservation';
+    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : settings.style === 'clean' ? 'Options' : 'Preservation';
     const on = [];
     if (m) {
       if (settings.muscleType) on.push(settings.muscleType);
@@ -779,11 +812,13 @@
       if (hc && settings.chestHair !== 'off') on.push('Chest hair: ' + hc[1].toLowerCase());
       if (!settings.muscleType && !settings.muscleFocus.length && settings.strict !== false) on.push('Body unchanged');
     } else if (!settings.style) on.push(settings.keepRules !== false ? 'Strict rules on' : 'Blank slate');
+    addonsOn().forEach((a) => { if (ADDON_LABEL[a]) on.push('+ ' + ADDON_LABEL[a]); });
+    if (qualityApplies() && settings.quality !== 'keep') on.push(settings.quality === 'reduce' ? 'Quality: reduce' : 'Quality: improve');
     if (sparkleOn) on.push('Sparkle');
     moreSum.textContent = on.length ? on.join(' · ') : 'Nothing extra';
   }
   const muscleBox = h('div', { class: 'wrap', style: 'gap:10px' },
-    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, moreBox,
+    h('div', { class: 'muted', text: 'Prompt style (optional)' }), styleChips, addonRow, qualityRow, moreBox,
     promptDetails);
   renderStyle();
   const hasMuscle = () => !!(MUSCLE_TYPES.find((x) => x[0] === settings.muscleType) || settings.muscleFocus.length);
@@ -806,21 +841,42 @@
   function builtPrompt() {
     const typed = prompt.value.trim();
     if (bgMode()) return BG_TEXT;
-    if (!settings.style) return typed && settings.keepRules !== false ? 'EDIT REQUEST:\n' + typed + '\n\n' + KEEP_RULES : typed;
+    if (!settings.style) {
+      if (settings.quality === 'reduce') return PHONE_PROMPT + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
+      if (settings.quality === 'improve') { const r = IMPROVE_REQ + (typed ? '\n\n' + typed : ''); return settings.keepRules !== false ? 'EDIT REQUEST:\n' + r + '\n\n' + KEEP_RULES : r; }
+      return typed && settings.keepRules !== false ? 'EDIT REQUEST:\n' + typed + '\n\n' + KEEP_RULES + '\n\n' + ADDON_TEXT.keepq : typed;
+    }
     const st = styleOf(settings.style);
-    if (st && st.text) return st.text.replace('{JEWELRY}\n\n', sparkleOn && !bgMode() ? JEWELRY_NOTE + '\n\n' : '') + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
+    if (st && st.text) {
+      const ad = addonsOn();
+      let t = st.text.replace('{JEWELRY}\n\n', sparkleOn && !bgMode() ? JEWELRY_NOTE + '\n\n' : '');
+      // Loosen the main style's lock just enough for the extras.
+      if ((ad.includes('phone') || ad.includes('improve')) && settings.style === 'clean') t = t.replace('Change only the mess in the room.', 'Change only the mess in the room and the photo quality described below.');
+      if (ad.includes('clean') && settings.style === 'phone') t = t.replace('Do not crop, reposition, resize, or alter any physical elements. Modify only the photographic rendering and image quality.', 'Do not crop, reposition or resize anything. Apart from the room clean-up described below, do not alter any physical elements; otherwise modify only the photographic rendering and image quality.');
+      const extra = ad.map((a) => ADDON_TEXT[a]).join('\n\n');
+      if (extra) { const k = t.indexOf('\n\nAVOID (negative prompt):'); t = k >= 0 ? t.slice(0, k) + '\n\n' + extra + t.slice(k) : t + '\n\n' + extra; }
+      return t + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
+    }
     const lines = muscleLines();
-    const req = [typed, ...lines].filter(Boolean);
+    const ad = addonsOn();
+    const req = [typed, ...lines, ...ad.map((a) => ADDON_TEXT[a])].filter(Boolean);
     if (!settings.strict) return req.join('\n\n');
     // Only the rules are there: nothing was asked for yet.
-    if (!typed && !hasMuscle() && settings.chestHair !== 'more') return '';
+    if (!typed && !hasMuscle() && settings.chestHair !== 'more' && !ad.some((a) => a !== 'keepq')) return '';
     const muscle = hasMuscle();
     let region = 'Entire photo';
     if (settings.muscleFocus.length) region = 'Entire photo (muscle changes focused on: ' + settings.muscleFocus.join(', ').toLowerCase() + ')';
     else if (!typed && !muscle && settings.chestHair === 'more') region = 'Chest (chest hair only)';
-    const intro = BASE_INTRO.replace('{EXCEPT}', muscle ? ', except for the requested muscle changes' : '');
-    const final = FINAL.replace('{EXCEPT}', muscle ? ' (other than the requested muscle changes)' : '');
-    return [intro, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, INTENSITY + (muscle ? INTENSITY_MUSCLE : ''), STRICT, final].join('\n\n');
+    const exc = [muscle ? 'the requested muscle changes' : '', ad.includes('clean') ? 'the room clean-up' : '', ad.includes('phone') ? 'the phone-photo look' : '', ad.includes('improve') ? 'the photo-quality improvement' : ''].filter(Boolean);
+    const vis = ad.filter((a) => a !== 'keepq');
+    const excTxt = exc.join(exc.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ', and $1');
+    if (vis.length) region = region.replace(/\)$/, '') + (region.endsWith(')') ? '; ' : ' (') + 'also ' + vis.map((a) => (a === 'clean' ? 'the room around the subject' : 'the whole photo quality')).join(' and ') + ')';
+    const intro = BASE_INTRO.replace('{EXCEPT}', exc.length ? ', except for ' + excTxt : '');
+    const final = FINAL.replace('{EXCEPT}', exc.length ? ' (other than ' + excTxt + ')' : '');
+    const intensity = INTENSITY + (muscle ? INTENSITY_MUSCLE : '') + (vis.length ? ' (The also-requested ' + vis.map((a) => ({ clean: 'room clean-up', phone: 'phone-photo look', improve: 'photo-quality improvement' })[a]).join(' and ') + ' should be clearly visible.)' : '');
+    // The phone look touches every pixel, so the "50% unchanged" rule is dropped when it is on.
+    const strict = (ad.includes('phone') || ad.includes('improve')) ? STRICT.split('\n').filter((l) => !/At least 50%/.test(l)).join('\n') : STRICT;
+    return [intro, 'EDIT REQUEST:\n' + req.join('\n\n'), 'TARGET REGION:\n' + region, intensity, strict, final].join('\n\n');
   }
   const hasCutout = () => inputs.some((it) => it.cutout);
   // The cutout rule is added to every prompt sent with a cutout, also a hand-edited full prompt.
@@ -831,11 +887,11 @@
   const userPart = (t) => {
     t = (t || '').trim();
     for (const note of [CUTOUT_NOTE, JEWELRY_NOTE]) if (t.endsWith(note)) t = t.slice(0, -note.length).trim();
-    if (STYLES.some((st) => st.text && t.startsWith(st.text.slice(0, 40)))) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
-    if (t.startsWith('EDIT REQUEST:\n') && t.indexOf('\n\nPRESERVATION RULES:') > 0) return t.slice(14, t.indexOf('\n\nPRESERVATION RULES:')).trim();
+    if ([PHONE_PROMPT, ...STYLES.map((st) => st.text)].some((x) => x && t.startsWith(x.slice(0, 40)))) { const g = t.indexOf('\n\nADDITIONAL REQUEST\n\n'); return g >= 0 ? t.slice(g + 22).trim() : ''; }
+    if (t.startsWith('EDIT REQUEST:\n') && t.indexOf('\n\nPRESERVATION RULES:') > 0) { t = t.slice(14, t.indexOf('\n\nPRESERVATION RULES:')).trim(); if (t.startsWith(IMPROVE_REQ)) t = t.slice(IMPROVE_REQ.length).trim(); return t; }
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
-    const m = /\n*(Muscle edit:|Chest hair:|Body: keep|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
+    const m = /\n*(Muscle edit:|Chest hair:|Body: keep|ROOM CLEAN-UP \(also|PHOTO LOOK \(also|PHOTO QUALITY|PRESERVATION RULES:|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
     return (m ? t.slice(0, m.index) : t).trim();
   };
 
@@ -934,7 +990,7 @@
     customFull = null;
     // Start over also clears every prompt preset (style, muscle, focus, chest hair, strict rules, jewelry).
     // Model, quality, count and shape in Options are kept.
-    Object.assign(settings, { style: DEFAULTS.style, muscleType: DEFAULTS.muscleType, muscleFocus: [], chestHair: DEFAULTS.chestHair, strict: DEFAULTS.strict, keepRules: DEFAULTS.keepRules });
+    Object.assign(settings, { style: DEFAULTS.style, muscleType: DEFAULTS.muscleType, muscleFocus: [], chestHair: DEFAULTS.chestHair, strict: DEFAULTS.strict, keepRules: DEFAULTS.keepRules, addons: [], quality: 'keep' });
     saveSettings();
     chkStrict.checked = settings.strict !== false;
     chkKeep.checked = settings.keepRules !== false;
@@ -1358,7 +1414,7 @@
         btn.textContent = old;
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
-      outs[0].id ? h('button', { class: 'btn', text: '📱 Reduce quality', title: 'Open this result in the editor with the Reduce quality style, ready to send', onclick: () => { editFrom(outs[cur], null); settings.style = 'phone'; saveSettings(); renderStyle(); updateGo(); } }) : null,
+      outs[0].id ? h('button', { class: 'btn', text: '📱 Reduce quality', title: 'Open this result in the editor with Photo quality set to Reduce, ready to send', onclick: () => { editFrom(outs[cur], null); settings.style = ''; settings.addons = []; settings.quality = 'reduce'; saveSettings(); renderStyle(); updateGo(); } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '🙂 Face swap this', title: 'Use this result as the photo to change in Face swap', onclick: () => { closeSheet(); setSwapSlot('target', { kind: 'asset', id: outs[cur].id, url: outs[cur].preview || outs[cur].full }); setTab('swap'); } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '🎬 Make video', title: 'Animate this result into a short video clip', onclick: () => openVideo(outs[cur]) }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', title: 'Use this result as the photo, keeping the prompt so you can tweak it', onclick: () => editFrom(outs[cur], promptText) }) : null,
