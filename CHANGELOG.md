@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.24.0 — 2026-12-29
+- **Clean up room** prompt style: tidies the space around the person (clutter, trash, stray clothes, stains, mess) so it looks freshly cleaned. The room keeps its walls, furniture, layout, colors and light, and the person stays exactly the same. Anything you type is added as an extra request. The prompt names kinds of mess but no furniture or decor, because named things tend to get added.
+
 ## 1.23.1 — 2026-12-29
 - Fixed the zoom viewer's top buttons (Close, −, +, Hold: before, download), which had dark text on dark buttons since the light look. They're white again.
 

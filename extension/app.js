@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.23.1';
+  const VERSION = '1.24.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -132,8 +132,11 @@
   const JEWELRY_NOTE = 'JEWELRY SPARKLE — SKIP IF THERE IS NO JEWELRY\n\nIf the subject wears no jewelry, ignore this section and add nothing. Otherwise make only the existing pieces sparkle: mirror-bright metal, brilliant facets on any stones, and crisp four-point star glints sitting on the metal or stones themselves, never floating in the air, sky or background. Never add jewelry or accessories; bare wrists, ears and necks stay bare.';
   // Your "reduce image quality" prompt, word for word. The image editor has no negative prompt field, so the negatives go in as an AVOID section.
   const PHONE_PROMPT = "Transform the image to resemble an authentic, unedited, casually captured smartphone photo or selfie taken by an amateur.\n\nApply the following photographic characteristics:\n\n- Slightly soft focus and reduced fine-detail sharpness.\n- Subtle digital noise and natural sensor grain.\n- Mild JPEG compression artifacts.\n- Slightly washed-out colors and muted saturation.\n- Limited dynamic range with uneven exposure.\n- Naturally imperfect white balance.\n- Subtle highlight clipping and reduced shadow detail.\n- Ordinary, uneven indoor ambient lighting.\n- Slight loss of microcontrast and texture definition.\n- Natural smartphone camera processing.\n- Realistic, unretouched skin texture.\n- Casual, spontaneous, everyday photographic appearance.\n\nThe resulting image should resemble an ordinary personal cellphone photo rather than professional photography, a studio portrait, or an AI-generated image.\n\nStrictly preserve the original subject's facial identity, physique, pose, clothing, background, camera angle, perspective, framing, proportions, and composition.\n\nDo not crop, reposition, resize, or alter any physical elements. Modify only the photographic rendering and image quality.\n\nAuthentic amateur smartphone video frame, casual indoor recording, slightly washed-out colors, soft focus, reduced microcontrast, mild video compression artifacts, subtle sensor noise, uneven ambient lighting, limited dynamic range, imperfect exposure, natural unretouched skin, ordinary consumer-grade camera quality. No cinematic enhancement, professional retouching, or artificial sharpening. Preserve the exact original composition and subject.\n\nAVOID (negative prompt):\n\nProfessional photography, studio lighting, cinematic lighting, HDR, 4K, 8K, ultra-sharp details, professional color grading, excessive contrast, hyperrealism, artificial skin texture, beauty filters, airbrushing, excessive sharpening, DSLR photography, editorial photography, artificial bokeh, CGI, plastic skin, excessive blur, heavy grain, extreme compression artifacts.";
+  // Tidies the room around the person. Names kinds of mess, not furniture or decor, because named things tend to get added.
+  const CLEAN_PROMPT = "TIDY THE ROOM\n\nClean up the space around the subject so it looks freshly tidied, as if someone spent ten minutes putting things away before the photo was taken. It stays the same room in the same place.\n\nRemove loose clutter and mess: scattered items, trash, wrappers, empty containers, stray clothing, piles, cables, stains, smudges and dust. Straighten and smooth what stays, so surfaces look clear, fabrics look neat and nothing looks messy.\n\nKeep the room itself exactly as it is: same walls, floor, windows, doors, built-in features, large furniture, layout, colors, materials, lighting and time of day. Do not add anything new, do not redecorate and do not restyle the room.\n\nKeep the subject exactly as they are: same face, identity, body, pose, expression, skin, hair, clothing and everything they are holding or wearing.\n\nDo not crop, rotate, resize, zoom or shift the image. Keep the same camera angle, perspective, framing and composition. Change only the mess in the room.";
   const STYLES = [
     { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
+    { id: 'clean', label: 'Clean up room', note: 'Clean up room: tidies the space around the person (clutter, trash, mess) so it looks freshly cleaned, while it stays the same room and the person stays exactly the same. Anything you type is added as an extra request, e.g. "also clear the nightstand".', text: CLEAN_PROMPT },
     { id: 'phone', label: 'Reduce quality', note: 'Reduce quality: makes the photo look like an ordinary, unedited phone photo (softer, a little noise, muted colors) while keeping everything in it the same. Anything you type is added as an extra request.', text: PHONE_PROMPT },
     { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
   ];
@@ -767,7 +770,7 @@
       ...defaultBits));
   function renderMore() {
     const m = settings.style === 'muscle';
-    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : settings.style === 'phone' ? 'Options' : 'Preservation';
+    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : (settings.style === 'phone' || settings.style === 'clean') ? 'Options' : 'Preservation';
     const on = [];
     if (m) {
       if (settings.muscleType) on.push(settings.muscleType);
