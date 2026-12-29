@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0 — 2026-12-29
+- **Reduce quality** prompt style: makes a photo look like an ordinary, unedited phone photo while keeping the person, pose, clothes and background the same. It sends your prompt word for word; ZenCreator's image editor has no separate negative prompt, so the negative list goes in as an AVOID section. Anything you type is added as an extra request.
+- Every result (edits and face swaps) has **📱 Reduce quality**, which opens it in the editor with that style picked, ready to send.
+
 ## 1.22.0 — 2026-12-29
 - **Face swap screen.** A new **Face swap** tab, which also opens by itself on ZenCreator's Face Swap page. Add the **Photo to change** and the **New face**, pick what to swap (Face, Head or Whole person), the model (Seedream 5.5 by default, Seedream 5.0 Pro, or Full head for 1 credit) and the quality, and see the cost before you start. Results get the same before/after slider, zoom, download, Before/after image, Make video and Edit this result as the Image Editor. Both photos stay after a swap and after a reload, so you can try again, and **⇄ Switch photos** swaps them.
 - Every result also has **🙂 Face swap this**, which sends it to Face swap as the photo to change.

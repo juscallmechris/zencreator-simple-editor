@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.22.0';
+  const VERSION = '1.23.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -130,8 +130,11 @@
   // whatever is typed in the box is added after it as an ADDITIONAL REQUEST.
   // Jewelry sparkle (on by default, any style): diamond glisten with star glints, as in the reference photos.
   const JEWELRY_NOTE = 'JEWELRY SPARKLE — SKIP IF THERE IS NO JEWELRY\n\nIf the subject wears no jewelry, ignore this section and add nothing. Otherwise make only the existing pieces sparkle: mirror-bright metal, brilliant facets on any stones, and crisp four-point star glints sitting on the metal or stones themselves, never floating in the air, sky or background. Never add jewelry or accessories; bare wrists, ears and necks stay bare.';
+  // Your "reduce image quality" prompt, word for word. The image editor has no negative prompt field, so the negatives go in as an AVOID section.
+  const PHONE_PROMPT = "Transform the image to resemble an authentic, unedited, casually captured smartphone photo or selfie taken by an amateur.\n\nApply the following photographic characteristics:\n\n- Slightly soft focus and reduced fine-detail sharpness.\n- Subtle digital noise and natural sensor grain.\n- Mild JPEG compression artifacts.\n- Slightly washed-out colors and muted saturation.\n- Limited dynamic range with uneven exposure.\n- Naturally imperfect white balance.\n- Subtle highlight clipping and reduced shadow detail.\n- Ordinary, uneven indoor ambient lighting.\n- Slight loss of microcontrast and texture definition.\n- Natural smartphone camera processing.\n- Realistic, unretouched skin texture.\n- Casual, spontaneous, everyday photographic appearance.\n\nThe resulting image should resemble an ordinary personal cellphone photo rather than professional photography, a studio portrait, or an AI-generated image.\n\nStrictly preserve the original subject's facial identity, physique, pose, clothing, background, camera angle, perspective, framing, proportions, and composition.\n\nDo not crop, reposition, resize, or alter any physical elements. Modify only the photographic rendering and image quality.\n\nAuthentic amateur smartphone video frame, casual indoor recording, slightly washed-out colors, soft focus, reduced microcontrast, mild video compression artifacts, subtle sensor noise, uneven ambient lighting, limited dynamic range, imperfect exposure, natural unretouched skin, ordinary consumer-grade camera quality. No cinematic enhancement, professional retouching, or artificial sharpening. Preserve the exact original composition and subject.\n\nAVOID (negative prompt):\n\nProfessional photography, studio lighting, cinematic lighting, HDR, 4K, 8K, ultra-sharp details, professional color grading, excessive contrast, hyperrealism, artificial skin texture, beauty filters, airbrushing, excessive sharpening, DSLR photography, editorial photography, artificial bokeh, CGI, plastic skin, excessive blur, heavy grain, extreme compression artifacts.";
   const STYLES = [
     { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
+    { id: 'phone', label: 'Reduce quality', note: 'Reduce quality: makes the photo look like an ordinary, unedited phone photo (softer, a little noise, muted colors) while keeping everything in it the same. Anything you type is added as an extra request.', text: PHONE_PROMPT },
     { id: 'gloss', label: 'Plastic gloss', note: 'Plastic gloss: liquid-glass, wet-look, high-gloss finish while keeping the photo, person and pose exactly as they are. Anything you type is added to it as an extra request.', text: GLOSS_PROMPT },
   ];
   const styleOf = (id) => STYLES.find((x) => x.id === id) || null;
@@ -761,7 +764,7 @@
       ...defaultBits));
   function renderMore() {
     const m = settings.style === 'muscle';
-    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : 'Preservation';
+    moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : settings.style === 'phone' ? 'Options' : 'Preservation';
     const on = [];
     if (m) {
       if (settings.muscleType) on.push(settings.muscleType);
@@ -1349,6 +1352,7 @@
         btn.textContent = old;
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
+      outs[0].id ? h('button', { class: 'btn', text: '📱 Reduce quality', title: 'Open this result in the editor with the Reduce quality style, ready to send', onclick: () => { editFrom(outs[cur], null); settings.style = 'phone'; saveSettings(); renderStyle(); updateGo(); } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '🙂 Face swap this', title: 'Use this result as the photo to change in Face swap', onclick: () => { closeSheet(); setSwapSlot('target', { kind: 'asset', id: outs[cur].id, url: outs[cur].preview || outs[cur].full }); setTab('swap'); } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '🎬 Make video', title: 'Animate this result into a short video clip', onclick: () => openVideo(outs[cur]) }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', title: 'Use this result as the photo, keeping the prompt so you can tweak it', onclick: () => editFrom(outs[cur], promptText) }) : null,
