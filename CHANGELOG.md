@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.25.1 — 2026-12-29
+- Fixed the editor being wider than the iPhone screen in Safari (the Edit button and result cards were cut off on the right). Safari ignores the flex layout on the folded options' one-line summary, so that long line pushed the whole page wider. The summary now lays out inside its own box, and cards can't grow past the screen.
+
 ## 1.25.0 — 2026-12-29
 - **Photo quality: Reduce · Keep as is · Improve.** One choice under the prompt style, set to **Keep as is** by default, so an edit no longer changes the photo's quality on its own: every prompt now asks to keep the same sharpness, noise, colors and exposure. **Reduce** is your phone-photo prompt (with no style picked it's sent word for word, as before). **Improve** sharpens and cleans up the photo while keeping it natural. Plastic gloss sets its own look, so the choice is hidden there. The old Reduce quality style is now this Reduce option.
 - **Sub-presets ("Add to it").** **Muscle** can add **Clean up room**. The prompts aren't just stuck together: the main style's "keep everything else" rules are loosened only for what you picked (for example, the "50% unchanged" rule is dropped when Reduce or Improve is on, since those change the whole image). Switching the main style clears the add-on, Start over resets everything, and saved prompts remember both.

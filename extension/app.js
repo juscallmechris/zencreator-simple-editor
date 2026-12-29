@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.25.0';
+  const VERSION = '1.25.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -531,14 +531,17 @@
   .ba,.ba .before{background:#eee repeating-conic-gradient(#ddd 0 25%,#eee 0 50%) 0 0/20px 20px}
   .ba .lbl{color:#fff}
   .thumb .x,.thumb .badge{color:#fff}
-  .more{border-top:1px solid #ececec;border-bottom:1px solid #ececec;padding:6px 0}
+  .more{border-top:1px solid #ececec;border-bottom:1px solid #ececec;padding:6px 0;min-width:0;max-width:100%;overflow:hidden}
   .more[open]{padding-bottom:12px}
-  .more summary{display:flex;align-items:center;gap:8px;list-style:none;color:#222;padding:8px 0}
+  .more summary{display:block;list-style:none;color:#222;padding:8px 0;min-width:0}
   .more summary::-webkit-details-marker{display:none}
-  .more summary::after{content:'+';margin-left:auto;color:#999;font-weight:400;font-size:18px}
-  .more[open] summary::after{content:'\\2212'}
+  .more .sr{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+  .more .sr::after{content:'+';margin-left:auto;color:#999;font-weight:400;font-size:18px;flex:none}
+  .more[open] .sr::after{content:'\\2212'}
+  main .wrap > *{max-width:100%}
+  .job{min-width:0;overflow:hidden}
   .more summary b{white-space:nowrap;flex:none;font-weight:600}
-  .more .sum{color:#999;font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .more .sum{flex:1 1 0;color:#999;font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .chip.add{border-style:dashed;color:#777;background:none}
   .chip.del{border-color:#fecdd3;color:#9f1239}
   .swapGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -797,7 +800,7 @@
   const chkSparkle = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { sparkleOn = chkSparkle.checked; updateGo(); } });
   // Style options fold away behind one tap; the summary line shows what is switched on.
   const moreName = h('b'); const moreSum = h('span', { class: 'sum' });
-  const moreBox = h('details', { class: 'more' }, h('summary', null, moreName, moreSum),
+  const moreBox = h('details', { class: 'more' }, h('summary', null, h('div', { class: 'sr' }, moreName, moreSum)),
     h('div', { class: 'in' }, styleNote, keepRow,
       h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkSparkle, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Jewelry sparkle' }), h('span', { class: 'muted', text: ' · turn on only when this photo has jewelry. Turns off for each new photo.' }))),
       ...defaultBits));
