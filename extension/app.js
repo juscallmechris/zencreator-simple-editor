@@ -4,11 +4,11 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.21.0';
+  const VERSION = '1.22.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
-    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks', saved: 'zcse.saved', video: 'zcse.video',
+    draft: 'zcse.draft', last: 'zcse.lastResult', masks: 'zcse.masks', saved: 'zcse.saved', video: 'zcse.video', swap: 'zcse.swap', swapDraft: 'zcse.swapDraft', lastSwap: 'zcse.lastSwap',
   };
   const S = window.__zcse || (window.__zcse = { h: {}, ready: false });
 
@@ -517,6 +517,9 @@
   .more .sum{color:#999;font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .chip.add{border-style:dashed;color:#777;background:none}
   .chip.del{border-color:#fecdd3;color:#9f1239}
+  .swapGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .swapSlot{padding:12px;min-height:170px;display:flex;align-items:center;justify-content:center}
+  .swapSlot .thumb{width:100%}
   .more .in{display:flex;flex-direction:column;gap:8px;padding-top:4px}
   `;
 
@@ -529,34 +532,42 @@
   shadow.append(fab, root);
 
   let tab = 'edit';
-  const title = h('div', { class: 'title' }, 'Image Editor', h('span', { style: 'font-weight:400;font-size:12px;color:#999;margin-left:6px', text: 'v' + VERSION }));
+  const titleText = document.createTextNode('Image Editor');
+  const title = h('div', { class: 'title' }, titleText, h('span', { style: 'font-weight:400;font-size:12px;color:#999;margin-left:6px', text: 'v' + VERSION }));
   const credits = h('span', { class: 'credits', hidden: true });
   const tabEdit = h('button', { class: 'tab on', text: 'Edit', onclick: () => setTab('edit') });
+  const tabSwap = h('button', { class: 'tab', text: 'Face swap', onclick: () => setTab('swap') });
   const tabHist = h('button', { class: 'tab', text: 'History', onclick: () => setTab('history') });
   const btnSettings = h('button', { class: 'btn ghost sm', title: 'Settings', 'aria-label': 'Settings', text: '⚙︎', onclick: () => showSettings() });
   const btnSite = h('button', { class: 'btn sm', text: 'Full site', title: 'Back to the normal ZenCreator site', onclick: () => { try { sessionStorage.setItem('zcse.stayOnSite', '1'); } catch (e) {} open(false); } });
   root.append(
     h('header', null, title, credits, btnSettings, btnSite),
-    h('div', { class: 'tabs' }, tabEdit, tabHist),
+    h('div', { class: 'tabs' }, tabEdit, tabSwap, tabHist),
   );
   const main = h('main');
   root.append(main);
   const editView = h('div', { class: 'wrap' });
   const histView = h('div', { class: 'wrap', hidden: true });
-  main.append(editView, histView);
+  const swapView = h('div', { class: 'wrap', hidden: true });
+  main.append(editView, swapView, histView);
 
   function setTab(t) {
     tab = t;
     tabEdit.classList.toggle('on', t === 'edit');
     tabHist.classList.toggle('on', t === 'history');
+    tabSwap.classList.toggle('on', t === 'swap');
     editView.hidden = t !== 'edit';
+    swapView.hidden = t !== 'swap';
     histView.hidden = t !== 'history';
+    if (t === 'edit' || t === 'swap') titleText.textContent = t === 'swap' ? 'Face Swap' : 'Image Editor';
+    if (t === 'history') { const want = titleText.textContent === 'Face Swap' ? 'swap' : 'edit'; if (hist.kind !== want) { hist.kind = want; hist.loaded = false; renderHistKind(); } }
     if (t === 'history' && !hist.loaded) loadHistory(true);
     main.scrollTop = 0;
   }
 
   // Opens by itself only on the home page or the Image Editor, and not again in this tab after "Full site".
-  const editorPage = () => location.pathname === '/' || /image[-_]?edit/i.test(location.pathname);
+  const swapPage = () => /face[-_]?swap/i.test(location.pathname);
+  const editorPage = () => location.pathname === '/' || /image[-_]?edit/i.test(location.pathname) || swapPage();
   const shouldAutoOpen = () => lsGet(LS.autoOpen, true) && editorPage() && !sessionStorage.getItem('zcse.stayOnSite');
   function open(on) {
     root.hidden = !on;
@@ -993,6 +1004,138 @@
     }
   }
 
+  // ---------- Face swap ----------
+  // ZenCreator's faceswap tool: the face from "New face" goes onto the person in "Photo to change".
+  const SWAP_MODELS = [
+    { id: 'SEEDREAM_5_5', label: 'Seedream 5.5 · best quality', seedream: true },
+    { id: 'SEEDREAM_5_PRO', label: 'Seedream 5.0 Pro · previous version', seedream: true },
+    { id: 'FULL_HEAD', label: 'Full head · 1 credit, whole head', seedream: false },
+  ];
+  const SWAP_TYPES = [['face', 'Face', 'Face only; the hairstyle in the photo stays'], ['head', 'Head', 'Whole head, including hair'], ['person', 'Whole person', 'Face, hair and skin tone from the new face; pose, body, outfit, background and light stay']];
+  const swapSet = Object.assign({ model: 'SEEDREAM_5_5', type: 'face', tier: '2K' }, lsGet(LS.swap, {}));
+  const swapSlots = { target: null, face: null };
+  let swapBusy = false;
+  const swapJobs = h('div', { class: 'wrap', style: 'gap:12px' });
+  const swapMsg = h('div', { hidden: true });
+  const swapBtn = h('button', { class: 'btn primary', text: 'Swap face', onclick: () => goSwap() });
+  function swapSlotBox(key, label, hint) {
+    const inp = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) setSwapSlot(key, { kind: 'file', file: f, url: URL.createObjectURL(f) }); e.target.value = ''; } });
+    const pic = h('div', { class: 'swapPic' });
+    const box = h('div', { class: 'drop swapSlot', onclick: (e) => { if (e.target.closest('.x')) return; inp.click(); } }, inp, pic);
+    ['dragenter', 'dragover'].forEach((ev) => box.addEventListener(ev, (e) => { e.preventDefault(); box.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => box.addEventListener(ev, (e) => { e.preventDefault(); box.classList.remove('over'); }));
+    box.addEventListener('drop', (e) => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f && /^image\//.test(f.type)) setSwapSlot(key, { kind: 'file', file: f, url: URL.createObjectURL(f) }); });
+    box.render = () => {
+      const it = swapSlots[key];
+      pic.textContent = '';
+      if (!it) { pic.append(h('div', { style: 'font-size:26px', text: '＋' }), h('div', { style: 'font-weight:600;color:#222', text: label }), h('div', { class: 'muted', text: hint })); return; }
+      pic.append(h('div', { class: 'thumb', style: 'width:100%;height:auto;aspect-ratio:3/4' }, h('img', { src: it.url, alt: label }),
+        h('button', { class: 'x', 'aria-label': 'Remove', text: '✕', onclick: (e) => { e.stopPropagation(); setSwapSlot(key, null); } })),
+        h('div', { class: 'muted', style: 'margin-top:6px', text: label }));
+    };
+    return box;
+  }
+  const slotTarget = swapSlotBox('target', 'Photo to change', 'The person whose face gets replaced');
+  const slotFace = swapSlotBox('face', 'New face', 'A clear photo of the face to use');
+  function setSwapSlot(key, it) {
+    const old = swapSlots[key];
+    if (old && old.kind === 'file' && old !== it) URL.revokeObjectURL(old.url);
+    swapSlots[key] = it;
+    (key === 'target' ? slotTarget : slotFace).render();
+    saveSwapDraft(); renderSwap();
+  }
+  function saveSwapDraft() {
+    const d = {};
+    ['target', 'face'].forEach((k) => { const it = swapSlots[k]; if (it && it.kind === 'asset') d[k] = { id: it.id }; });
+    lsSet(LS.swapDraft, d);
+  }
+  async function restoreSwapDraft() {
+    const d = lsGet(LS.swapDraft, {});
+    for (const k of ['target', 'face']) {
+      if (!d[k] || !d[k].id || swapSlots[k]) continue;
+      const u = await assetUrls(d[k].id).catch(() => null);
+      if (u && (u.preview || u.full) && !swapSlots[k]) { swapSlots[k] = { kind: 'asset', id: d[k].id, url: u.preview || u.full }; (k === 'target' ? slotTarget : slotFace).render(); }
+    }
+    renderSwap();
+  }
+  const swapModelSel = h('select', { onchange: () => { swapSet.model = swapModelSel.value; lsSet(LS.swap, swapSet); renderSwap(); } });
+  SWAP_MODELS.forEach((m) => swapModelSel.append(h('option', { value: m.id, text: m.label })));
+  const swapTypeChips = h('div', { class: 'chips' }); const swapTypeNote = h('div', { class: 'muted' });
+  const swapTierChips = h('div', { class: 'chips' });
+  const seedOnly = h('div', { class: 'wrap', style: 'gap:8px' }, h('div', { class: 'muted', text: 'What to swap' }), swapTypeChips, swapTypeNote, h('div', { class: 'muted', text: 'Quality' }), swapTierChips);
+  function swapCost() { const m = SWAP_MODELS.find((x) => x.id === swapSet.model) || SWAP_MODELS[0]; return m.seedream ? (swapSet.tier === '1K' ? 2 : 3) : 1; }
+  function renderSwap() {
+    const m = SWAP_MODELS.find((x) => x.id === swapSet.model) || SWAP_MODELS[0];
+    swapModelSel.value = m.id;
+    seedOnly.hidden = !m.seedream;
+    swapTypeChips.textContent = '';
+    SWAP_TYPES.forEach(([id, l]) => swapTypeChips.append(h('button', { class: 'chip' + (swapSet.type === id ? ' on' : ''), text: l, onclick: () => { swapSet.type = id; lsSet(LS.swap, swapSet); renderSwap(); } })));
+    swapTypeNote.textContent = (SWAP_TYPES.find((x) => x[0] === swapSet.type) || SWAP_TYPES[0])[2] + '.';
+    swapTierChips.textContent = '';
+    ['1K', '2K'].forEach((t) => swapTierChips.append(h('button', { class: 'chip' + (swapSet.tier === t ? ' on' : ''), text: t, onclick: () => { swapSet.tier = t; lsSet(LS.swap, swapSet); renderSwap(); } })));
+    swapBtn.textContent = swapBusy ? 'Starting…' : 'Swap face · ≈' + swapCost() + ' credit' + (swapCost() > 1 ? 's' : '');
+    swapBtn.disabled = swapBusy || !swapSlots.target || !swapSlots.face;
+  }
+  const swapFlip = h('button', { class: 'btn ghost sm', text: '⇄ Switch photos', onclick: () => { const t = swapSlots.target; swapSlots.target = swapSlots.face; swapSlots.face = t; slotTarget.render(); slotFace.render(); saveSwapDraft(); renderSwap(); } });
+  const swapClear = h('button', { class: 'btn ghost sm', text: 'Start over', onclick: () => { setSwapSlot('target', null); setSwapSlot('face', null); showMsg(swapMsg, ''); } });
+  swapView.append(
+    h('div', { class: 'swapGrid' }, slotTarget, slotFace),
+    h('div', { class: 'row', style: 'justify-content:space-between;margin-top:-6px' }, swapFlip, swapClear),
+    h('label', { class: 'f' }, 'Model', swapModelSel),
+    seedOnly, swapBtn, swapMsg, swapJobs);
+  slotTarget.render(); slotFace.render(); renderSwap();
+  async function swapAssetId(key) {
+    const it = swapSlots[key];
+    if (it.kind === 'asset') return it.id;
+    const id = await uploadAsset(it.file);
+    URL.revokeObjectURL(it.url);
+    const u = await assetUrls(id).catch(() => ({}));
+    swapSlots[key] = { kind: 'asset', id, url: u.preview || u.full || it.url };
+    return id;
+  }
+  async function goSwap() {
+    if (swapBusy || !swapSlots.target || !swapSlots.face) return;
+    if (!getKey()) { showSettings('Add your API key to start.'); return; }
+    swapBusy = true; renderSwap(); showMsg(swapMsg, '');
+    try {
+      const targetId = await swapAssetId('target');
+      const faceId = await swapAssetId('face');
+      slotTarget.render(); slotFace.render(); saveSwapDraft();
+      const m = SWAP_MODELS.find((x) => x.id === swapSet.model) || SWAP_MODELS[0];
+      const input = { ref_asset: targetId, face_asset: faceId, model: m.id };
+      if (m.seedream) { input.swap_type = swapSet.type; input.tier = swapSet.tier; }
+      const idem = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random();
+      const g = await pub('/api/public/v1/generations', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idem }, body: JSON.stringify({ tool: 'faceswap', input }) });
+      const gid = g && (g.id || g.generation_id || (g.generation && g.generation.id));
+      if (!gid) throw new ApiError('Swap started, but no id came back. Check History in a minute.', 0);
+      const typeLabel = m.seedream ? (SWAP_TYPES.find((x) => x[0] === swapSet.type) || SWAP_TYPES[0])[1] : 'Full head';
+      const job = { id: gid, kind: 'swap', prompt: 'Face swap · ' + typeLabel, model: m.id, before: { asset: targetId }, beforeUrl: swapSlots.target.url, created: Date.now() };
+      const pend = lsGet(LS.pending, []); pend.unshift(job); lsSet(LS.pending, pend.slice(0, 20));
+      startJob(job, swapSlots.target.url, null);
+      hist.loaded = false;
+    } catch (e) {
+      showMsg(swapMsg, e.message || String(e));
+    } finally { swapBusy = false; renderSwap(); }
+  }
+  async function restoreLastSwap() {
+    restoreSwapDraft();
+    const l = lsGet(LS.lastSwap, null);
+    if (!l || !l.job || !Array.isArray(l.outs) || !l.outs.length) return;
+    if (lsGet(LS.pending, []).some((p) => p.id === l.job.id)) return;
+    const body = h('div', { class: 'wrap', style: 'gap:10px' });
+    const card = h('div', { class: 'job' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1', text: l.job.prompt || 'Face swap' }), h('div', { class: 'muted', text: 'Last swap · ' + fmtDate(l.at) })),
+      body);
+    swapJobs.append(card);
+    try {
+      const outs = (await Promise.all(l.outs.map((o) => resolveOutput(o).catch(() => null)))).filter((o) => o && (o.full || o.preview));
+      if (!outs.length) { card.remove(); return; }
+      let before = null, beforeFull = null;
+      if (l.job.before && l.job.before.asset) { const bu = await assetUrls(l.job.before.asset).catch(() => ({})); before = bu.preview || null; beforeFull = bu.full || null; }
+      body.append(resultView(outs, before, null, beforeFull, null));
+    } catch (e) { card.remove(); }
+  }
+
   // ---------- jobs (running + finished edits in this session) ----------
   function startJob(job, beforeUrl, maskUrl) {
     const status = h('div', { class: 'muted' }, h('span', { class: 'spin' }), 'Queued…');
@@ -1001,7 +1144,7 @@
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', { style: 'font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: job.prompt }), status),
       job.n ? h('div', { class: job.n > 1 ? 'err' : 'muted', text: job.n + (job.n > 1 ? ' photos sent together' : ' photo sent') }) : null,
       body);
-    jobs.prepend(card);
+    (job.kind === 'swap' ? swapJobs : jobs).prepend(card);
     let tries = 0;
     const tick = async () => {
       tries++;
@@ -1009,7 +1152,7 @@
         const s = await pub('/api/public/v1/generations/' + encodeURIComponent(job.id));
         const st = (s && (s.status || (s.generation && s.generation.status))) || 'processing';
         if (st === 'queued' || st === 'processing') {
-          status.textContent = ''; status.append(h('span', { class: 'spin' }), st === 'queued' ? 'Queued…' : 'Editing…');
+          status.textContent = ''; status.append(h('span', { class: 'spin' }), st === 'queued' ? 'Queued…' : job.kind === 'swap' ? 'Swapping…' : 'Editing…');
           setTimeout(tick, tries < 4 ? 5000 : 7000);
           return;
         }
@@ -1030,9 +1173,9 @@
           if (!before) before = bu.preview;
           beforeFull = bu.full || null;
         }
-        if (!maskUrl && job.before && job.before.asset) maskUrl = await maskUrlFor(job.before.asset);
-        body.append(resultView(good, before, job.prompt, beforeFull, maskUrl));
-        lsSet(LS.last, { job, outs: good.map((o) => ({ id: o.id, url: o.full || o.preview })), at: Date.now() });
+        if (!maskUrl && job.kind !== 'swap' && job.before && job.before.asset) maskUrl = await maskUrlFor(job.before.asset);
+        body.append(resultView(good, before, job.kind === 'swap' ? null : job.prompt, beforeFull, maskUrl));
+        lsSet(job.kind === 'swap' ? LS.lastSwap : LS.last, { job, outs: good.map((o) => ({ id: o.id, url: o.full || o.preview })), at: Date.now() });
         refreshBalance();
       } catch (e) {
         if (tries < 60 && (e.status === 429 || e.status >= 500 || e.status === 0)) { setTimeout(tick, 10000); return; }
@@ -1206,6 +1349,7 @@
         btn.textContent = old;
       } }) : null,
       outs.length > 1 ? h('button', { class: 'btn', text: 'Download all', onclick: async () => { for (let i = 0; i < outs.length; i++) { await saveImage(outs[i].full || outs[i].preview, 'zencreator-edit-' + (i + 1)); } } }) : null,
+      outs[0].id ? h('button', { class: 'btn', text: '🙂 Face swap this', title: 'Use this result as the photo to change in Face swap', onclick: () => { closeSheet(); setSwapSlot('target', { kind: 'asset', id: outs[cur].id, url: outs[cur].preview || outs[cur].full }); setTab('swap'); } }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '🎬 Make video', title: 'Animate this result into a short video clip', onclick: () => openVideo(outs[cur]) }) : null,
       outs[0].id ? h('button', { class: 'btn', text: '↻ Edit this result', title: 'Use this result as the photo, keeping the prompt so you can tweak it', onclick: () => editFrom(outs[cur], promptText) }) : null,
       promptText ? h('button', { class: 'btn ghost', text: 'Reuse prompt', onclick: () => { closeSheet(); setTab('edit'); prompt.value = userPart(promptText); updateGo(); prompt.focus(); } }) : null);
@@ -1361,12 +1505,18 @@
   }
 
   // ---------- History ----------
-  const hist = { page: 0, total: 0, loaded: false, loading: false };
+  const hist = { page: 0, total: 0, loaded: false, loading: false, kind: 'edit' };
   const histGrid = h('div', { class: 'hist' });
   const histMsg = h('div', { hidden: true });
   const histMore = h('button', { class: 'btn', text: 'Load more', hidden: true, onclick: () => loadHistory(false) });
+  const histKindChips = h('div', { class: 'chips' });
+  function renderHistKind() {
+    histKindChips.textContent = '';
+    [['edit', 'Image edits'], ['swap', 'Face swaps']].forEach(([k, l]) => histKindChips.append(h('button', { class: 'chip' + (hist.kind === k ? ' on' : ''), text: l, onclick: () => { if (hist.kind === k) return; hist.kind = k; renderHistKind(); loadHistory(true); } })));
+  }
+  renderHistKind();
   const histHead = h('div', { class: 'row', style: 'justify-content:space-between' },
-    h('div', { class: 'muted', text: 'Your Image Editor results, newest first' }),
+    histKindChips,
     h('button', { class: 'btn sm', text: '↻ Refresh', onclick: () => loadHistory(true) }));
   histView.append(histHead, histMsg, histGrid, histMore);
 
@@ -1380,10 +1530,15 @@
     histView.append(loadingEl);
     try {
       const next = hist.page + 1;
-      const j = await priv('/api/v1/task-generations?tool_name=image_editor&limit=30&page=' + next);
+      let j;
+      if (hist.kind === 'swap') {
+        // The site's own name for the face swap tool; try both spellings.
+        j = await priv('/api/v1/task-generations?tool_name=faceswap&limit=30&page=' + next).catch(() => null);
+        if (!j || !(j.generations || []).length) j = await priv('/api/v1/task-generations?tool_name=face_swap&limit=30&page=' + next).catch(() => j) || { generations: [] };
+      } else j = await priv('/api/v1/task-generations?tool_name=image_editor&limit=30&page=' + next);
       const items = (j && j.generations) || [];
       hist.page = next; hist.total = j.total || 0; hist.loaded = true;
-      if (reset && !items.length) showMsg(histMsg, 'No Image Editor results yet.', 'ok');
+      if (reset && !items.length) showMsg(histMsg, hist.kind === 'swap' ? 'No face swaps yet.' : 'No Image Editor results yet.', 'ok');
       items.forEach((g) => {
         const ok = g.status === 'completed' && g.asset_id;
         histGrid.append(h('button', { 'aria-label': 'Open result', onclick: () => ok && openHistory(g) },
@@ -1421,10 +1576,10 @@
       ]);
       const inp = task && task.inputs && task.inputs[0];
       let beforeUrl = null, beforeFull = null;
-      const firstIn = inp && inp.image_assets && inp.image_assets[0];
+      const firstIn = inp && ((inp.image_assets && inp.image_assets[0]) || inp.ref_asset);
       if (firstIn) { const bu = await assetUrls(firstIn).catch(() => ({})); beforeUrl = bu.preview || null; beforeFull = bu.full || null; }
       body.textContent = '';
-      const mask = firstIn ? await maskUrlFor(firstIn) : null;
+      const mask = firstIn && !inp.ref_asset ? await maskUrlFor(firstIn) : null;
       body.append(resultView([{ id: g.asset_id, preview: out.preview || g.asset_preview_url, full: out.full }], beforeUrl, inp && inp.prompt, beforeFull, mask));
       const sentIds = (inp && Array.isArray(inp.image_assets)) ? inp.image_assets : [];
       if (sentIds.length) {
@@ -1495,8 +1650,10 @@
     renderThumbs();
     updateGo();
     restoreLast();
+    restoreLastSwap();
     // Resume edits that were still running when the page closed.
-    lsGet(LS.pending, []).filter((p) => Date.now() - p.created < (p.kind === 'video' ? 24 : 6) * 3600e3).reverse().forEach((p) => (p.kind === 'video' ? startVideoJob(p) : startJob(p, null)));
+    lsGet(LS.pending, []).filter((p) => Date.now() - p.created < (p.kind === 'video' ? 24 : 6) * 3600e3).reverse().forEach((p) => (p.kind === 'video' ? startVideoJob(p) : startJob(p, p.kind === 'swap' && p.beforeUrl ? p.beforeUrl : null)));
+    if (swapPage()) setTab('swap');
     open(shouldAutoOpen());
     // ZenCreator switches pages without reloading. When you go to another tool (Face swap, video, …),
     // the simple editor steps aside; the ✦ Simple editor button brings it back.
@@ -1504,7 +1661,9 @@
     setInterval(() => {
       if (location.pathname === lastPath) return;
       lastPath = location.pathname;
-      if (!editorPage()) open(false);
+      if (!editorPage()) { open(false); return; }
+      setTab(swapPage() ? 'swap' : 'edit');
+      if (root.hidden && shouldAutoOpen()) open(true);
     }, 500);
     if (!getKey()) setTimeout(() => { if (!root.hidden) showSettings('Welcome! One-time setup: paste a ZenCreator API key so this editor can run edits for you.'); }, 300);
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.0 — 2026-12-29
+- **Face swap screen.** A new **Face swap** tab, which also opens by itself on ZenCreator's Face Swap page. Add the **Photo to change** and the **New face**, pick what to swap (Face, Head or Whole person), the model (Seedream 5.5 by default, Seedream 5.0 Pro, or Full head for 1 credit) and the quality, and see the cost before you start. Results get the same before/after slider, zoom, download, Before/after image, Make video and Edit this result as the Image Editor. Both photos stay after a swap and after a reload, so you can try again, and **⇄ Switch photos** swaps them.
+- Every result also has **🙂 Face swap this**, which sends it to Face swap as the photo to change.
+- History has **Image edits** and **Face swaps** to switch between.
+
 ## 1.21.0 — 2026-12-25
 - **Make video.** Every finished edit has a **🎬 Make video** button. Describe what happens, pick a model (Seedance 2.0 Fast by default, plus Seedance 2.0, Wan 2.7, Wan 2.7 NSFW, Kling 2.6 and Grok 4.1), length, quality, sound and a still camera, and see the credit cost before you start. The clip appears under the Edit button with a player and a Download button, and keeps checking after a reload until it's done. Models your account can't use are hidden.
 
