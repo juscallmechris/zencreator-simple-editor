@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.25.1 — 2026-12-29
+- Fixed the editor being wider than the iPhone screen in Safari (the Edit button and result cards were cut off on the right). Safari ignores the flex layout on the folded options' one-line summary, so that long line pushed the whole page wider. The summary now lays out inside its own box, and cards can't grow past the screen.
+
+## 1.25.0 — 2026-12-29
+- **Photo quality: Reduce · Keep as is · Improve.** One choice under the prompt style, set to **Keep as is** by default, so an edit no longer changes the photo's quality on its own: every prompt now asks to keep the same sharpness, noise, colors and exposure. **Reduce** is your phone-photo prompt (with no style picked it's sent word for word, as before). **Improve** sharpens and cleans up the photo while keeping it natural. Plastic gloss sets its own look, so the choice is hidden there. The old Reduce quality style is now this Reduce option.
+- **Sub-presets ("Add to it").** **Muscle** can add **Clean up room**. The prompts aren't just stuck together: the main style's "keep everything else" rules are loosened only for what you picked (for example, the "50% unchanged" rule is dropped when Reduce or Improve is on, since those change the whole image). Switching the main style clears the add-on, Start over resets everything, and saved prompts remember both.
+- The **📱 Reduce quality** button on results now opens the result with Photo quality set to Reduce.
+
+## 1.24.0 — 2026-12-29
+- **Clean up room** prompt style: tidies the space around the person (clutter, trash, stray clothes, stains, mess) so it looks freshly cleaned. The room keeps its walls, furniture, layout, colors and light, and the person stays exactly the same. Anything you type is added as an extra request. The prompt names kinds of mess but no furniture or decor, because named things tend to get added.
+
+## 1.23.1 — 2026-12-29
+- Fixed the zoom viewer's top buttons (Close, −, +, Hold: before, download), which had dark text on dark buttons since the light look. They're white again.
+
+## 1.23.0 — 2026-12-29
+- **Reduce quality** prompt style: makes a photo look like an ordinary, unedited phone photo while keeping the person, pose, clothes and background the same. It sends your prompt word for word; ZenCreator's image editor has no separate negative prompt, so the negative list goes in as an AVOID section. Anything you type is added as an extra request.
+- Every result (edits and face swaps) has **📱 Reduce quality**, which opens it in the editor with that style picked, ready to send.
+
+## 1.22.0 — 2026-12-29
+- **Face swap screen.** A new **Face swap** tab, which also opens by itself on ZenCreator's Face Swap page. Add the **Photo to change** and the **New face**, pick what to swap (Face, Head or Whole person), the model (Seedream 5.5 by default, Seedream 5.0 Pro, or Full head for 1 credit) and the quality, and see the cost before you start. Results get the same before/after slider, zoom, download, Before/after image, Make video and Edit this result as the Image Editor. Both photos stay after a swap and after a reload, so you can try again, and **⇄ Switch photos** swaps them.
+- Every result also has **🙂 Face swap this**, which sends it to Face swap as the photo to change.
+- History has **Image edits** and **Face swaps** to switch between.
+
+## 1.21.0 — 2026-12-25
+- **Make video.** Every finished edit has a **🎬 Make video** button. Describe what happens, pick a model (Seedance 2.0 Fast by default, plus Seedance 2.0, Wan 2.7, Wan 2.7 NSFW, Kling 2.6 and Grok 4.1), length, quality, sound and a still camera, and see the credit cost before you start. The clip appears under the Edit button with a player and a Download button, and keeps checking after a reload until it's done. Models your account can't use are hidden.
+
+## 1.20.0 — 2026-12-25
+- **Saved prompts.** Under the prompt box, tap **＋ Save current** and give it a name. It keeps your words plus the prompt style and its choices (muscle, focus, chest hair, strict rules), and a hand-edited full prompt if you made one. Tap a saved chip to bring it all back in one tap. **Edit** lets you delete saved prompts. They stay on that device and browser.
+
+## 1.19.0 — 2026-12-25
+- **New light, minimal look.** Off-white background, black buttons and selected choices, no purple or gradients, flatter tabs and lighter borders.
+- **Style options fold away.** The muscle, chest hair, strict rules and Jewelry sparkle choices, and their helper text, now sit in one tap-to-open section under the prompt style. Its header shows what's switched on (for example "Legs · Chest hair: keep as is"). Everything works the same as before.
+
 ## 1.18.1 — 2026-12-23
 - **Muscle edits keep clothes on.** A muscle preset (for example Legs) could turn long pants into shorts or bare covered skin to show the muscles. Every muscle edit now says to keep what the subject is wearing exactly as it is, with covered areas staying covered, and to show the bigger muscles only through how the fabric fits.
 
