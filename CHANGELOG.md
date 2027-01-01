@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.27.0 — 2027-01-01
+- **Clothes stay on in every style.** Every prompt except Plastic gloss (which already has its own clothing rule) now ends with a clothing rule: keep everything you're wearing intact, and don't open, unzip, cut, lift or remove anything to show skin or muscles. If you type a clothing change yourself, only that piece changes. This covers Mirror selfie → photo, Muscle, Clean up room, Photo quality, and no style.
+- **Chest hair is "Leave out" by default** (it was "Keep as is"). Naming the chest in every Muscle prompt nudged models to bare it. Pick Keep as is or Add more when you want it. The build descriptions also no longer say "visible abs", for the same reason.
+- **Strength slider for muscle builds** (50–100%), shown once you pick a build. 100% is exactly that build. Lower keeps the muscle but eases off, e.g. 87% is the day after a calorie surplus: same size, a little softer and less conditioned. Saved prompts remember it, and Start over puts it back to 100%.
+
 ## 1.26.0 — 2027-01-01
 - **Mirror selfie → photo** prompt style: your "Mirror Selfie to Third-Person Photograph" prompt, word for word. It turns a mirror selfie into a photo that looks taken by someone in front of you: phone removed, arm relaxed, mirrored text fixed, eyes to the camera, with your face, body and clothes kept. Photo quality (Keep as is by default) still applies, and anything you type is added as an extra request.
 

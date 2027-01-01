@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.26.0';
+  const VERSION = '1.27.0';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -56,6 +56,8 @@
   const INTENSITY = 'EDITING INTENSITY:\nSUBTLE. Gentle refinement, noticeable only on close inspection. Use the minimum correction necessary. Avoid exaggerated contrast, smoothing, sharpening, saturation, or changes to the scene\'s character.';
   const INTENSITY_MUSCLE = ' (This applies to photographic corrections. A requested muscle change should be clearly visible, at the level its description asks for, while staying realistic. Where the body is covered, the change shows only through the shape and fit of what the subject is wearing.)';
   // Muscle edits used to bare covered areas to show the muscles. Says what stays, names no garments (named things get added).
+  // Sent with every style except Plastic gloss (which has its own clothing rule): edits kept opening or removing clothes.
+  const CLOTHES_LOCK = 'CLOTHING:\nKeep everything the subject is wearing exactly as in the photo and fully intact: same coverage, length, fit, color and fabric. Do not remove, open, unzip, cut, lift, roll up or shorten anything to show skin or muscles. Covered areas stay covered and bare areas stay bare. If the request above explicitly asks to change a piece of clothing, change only that piece.';
   const KEEP_COVER = 'Keep everything the subject is wearing exactly as it is: same coverage, length, fit style, color and fabric. Do not remove, shorten, cut, roll up or open anything to show the muscles. Covered areas stay covered and bare areas stay bare; under coverings, show the bigger muscles only through how the fabric sits and stretches.';
   const STRICT = [
     'STRICT EDIT CONSTRAINTS:',
@@ -77,12 +79,12 @@
   const CHEST_HAIR_MORE = "Chest hair: add more chest hair. Make it noticeably fuller and denser than now, natural and realistic, matching the subject's existing hair color, texture and growth direction and following the contours of the chest. If a reference photo is included, match the chest hair shown in it. Keep the skin texture and lighting natural.";
   const MUSCLE_TYPES = [
     ['Subtle boost', 'Keep the same build and add a little more muscle tone and fullness overall, so the change looks like a few months of extra training.'],
-    ['Lean & shredded', 'Lean and shredded: lower body fat with sharp muscle separation and clearly visible abs and obliques, without making the muscles much bigger.'],
+    ['Lean & shredded', 'Lean and shredded: lower body fat with sharp muscle separation and strong ab and oblique definition, without making the muscles much bigger.'],
     ['Athletic', 'Athletic: a balanced, functional athlete build with moderate size, good proportions and natural definition throughout.'],
     ['V-taper', 'Classic V-taper: broader, rounder shoulders and wider lats tapering to a narrow, tight waist.'],
-    ['Fitness model', 'Fitness model: full but lean muscles, rounded delts, a defined chest and visible abs, like a men\'s physique competitor on show day.'],
+    ['Fitness model', 'Fitness model: full but lean muscles, rounded delts, a defined chest and defined abs, like a men\'s physique competitor on show day.'],
     ['Bodybuilder', 'Bodybuilder: noticeably bigger, fuller muscles overall, with thick chest, arms, shoulders and legs, while staying anatomically realistic.'],
-    ['Thick & strong', 'Thick and strong: a dense, powerful build with thick traps, chest and arms, and less emphasis on visible abs.'],
+    ['Thick & strong', 'Thick and strong: a dense, powerful build with thick traps, chest and arms, and less emphasis on ab definition.'],
   ];
   const MUSCLE_FOCUS = ['Chest', 'Shoulders', 'Arms', 'Abs & core', 'Back & lats', 'Legs'];
 
@@ -160,10 +162,12 @@
   const qualityAddon = () => (qualityApplies() ? QUALITY_KEY[settings.quality] || 'keepq' : null);
   const addonsOn = () => [...(ADDONS_FOR[settings.style] || []).filter((a) => (settings.addons || []).includes(a)), ...(settings.style && qualityAddon() ? [qualityAddon()] : [])];
   const IMPROVE_REQ = 'Improve the quality of this photo while keeping it natural and true to the original: sharper focus and finer detail, cleaner noise, balanced exposure and white balance, natural colors and realistic skin texture with visible pores. No airbrushing, plastic skin, over-sharpening, HDR look or added glow; it must still look like a real photograph, not CGI.';
-  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 2, strict: true, muscleType: '', muscleFocus: [], chestHair: 'keep', style: '', keepRules: true, addons: [], quality: 'keep' };
+  const DEFAULTS = { model: 'SEEDREAM_5_PRO', tier: '1K', count: 1, ratio: 'auto', batch: false, v: 3, strict: true, muscleType: '', muscleFocus: [], muscleStrength: 100, chestHair: 'off', style: '', keepRules: true, addons: [], quality: 'keep' };
   const stored = lsGet(LS.settings, {});
   // v2: new defaults (1K, one result at a time). Applied once over older saved settings.
   if ((stored.v || 1) < 2) Object.assign(stored, { tier: '1K', count: 1, batch: false, v: 2 });
+  // 1.27: the chest hair line is off by default now (naming the chest nudged models to bare it).
+  if (stored.v < 3) { if (stored.chestHair === 'keep') stored.chestHair = 'off'; stored.v = 3; }
   const settings = Object.assign({}, DEFAULTS, stored);
   if (settings.style === 'phone') { settings.style = ''; settings.quality = 'reduce'; }
   if (!['reduce', 'keep', 'improve'].includes(settings.quality)) settings.quality = 'keep';
@@ -683,7 +687,7 @@
 
   // ---------- saved prompts ----------
   // A saved prompt keeps your words plus the prompt style and its choices, and a hand-edited full prompt if there is one.
-  const PRESET_KEYS = ['style', 'muscleType', 'muscleFocus', 'chestHair', 'strict', 'keepRules', 'addons', 'quality'];
+  const PRESET_KEYS = ['style', 'muscleType', 'muscleFocus', 'muscleStrength', 'chestHair', 'strict', 'keepRules', 'addons', 'quality'];
   let savedEdit = false;
   const savedChips = h('div', { class: 'chips' });
   const savedBox = h('div', { class: 'wrap', style: 'gap:6px' }, h('div', { class: 'muted', text: 'Saved prompts' }), savedChips);
@@ -728,9 +732,16 @@
   const chkStrict = h('input', { type: 'checkbox', style: 'width:auto', onchange: () => { settings.strict = chkStrict.checked; saveSettings(); updateGo(); } });
   chkStrict.checked = settings.strict !== false;
   const typeChips = h('div', { class: 'chips' });
+  const strengthVal = h('b', { style: 'min-width:44px;text-align:right' });
+  const strengthIn = h('input', { type: 'range', min: '50', max: '100', step: '1', style: 'flex:1;padding:0;border:0;accent-color:#111', oninput: () => { settings.muscleStrength = +strengthIn.value; strengthVal.textContent = strengthIn.value + '%'; saveSettings(); updateGo(); } });
+  const strengthRow = h('div', { class: 'wrap', style: 'gap:4px' },
+    h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('span', { class: 'muted', text: 'Strength' }), strengthIn, strengthVal),
+    h('div', { class: 'muted', style: 'font-size:12px', text: '100% is exactly the build. Lower keeps the muscle but eases off, e.g. 87% is the day after a calorie surplus.' }));
   const focusChips = h('div', { class: 'chips' });
   function renderMuscle() {
     typeChips.textContent = ''; focusChips.textContent = '';
+    strengthIn.value = String(settings.muscleStrength || 100); strengthVal.textContent = (settings.muscleStrength || 100) + '%';
+    strengthRow.hidden = !settings.muscleType;
     MUSCLE_TYPES.forEach(([lbl]) => typeChips.append(h('button', { class: 'chip' + (settings.muscleType === lbl ? ' on' : ''), text: lbl, onclick: () => {
       settings.muscleType = settings.muscleType === lbl ? '' : lbl; saveSettings(); renderMuscle(); updateGo();
     } })));
@@ -782,6 +793,7 @@
     qualityChips.textContent = '';
     QUALITY_OPTS.forEach(([q, l]) => qualityChips.append(h('button', { class: 'chip' + (settings.quality === q ? ' on' : ''), text: l, onclick: () => { settings.quality = q; saveSettings(); renderStyle(); updateGo(); } })));
     defaultBits.forEach((n) => { n.hidden = settings.style !== 'muscle'; });
+    if (!settings.muscleType) strengthRow.hidden = true;
     keepRow.hidden = !!settings.style;
     styleNote.textContent = st ? st.note + ' Tap it again for none.' : (settings.keepRules !== false ? 'None picked: your words plus the preservation rules below are sent.' : 'None picked: only what you type is sent, nothing added.') + ' Pick a style to build on.';
   }
@@ -795,7 +807,7 @@
   const promptDetails = h('details', null, h('summary', { text: 'See or edit the full prompt that will be sent' }), customNote, fullPrompt);
   const defaultBits = [
     h('label', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, chkStrict, h('span', { style: 'flex:1;min-width:0' }, h('b', { text: 'Strict photo rules' }), h('span', { class: 'muted', text: ' · body stays the same unless you pick a muscle option' }))),
-    h('div', { class: 'muted', text: 'Muscle type (optional, makes the subject more muscular)' }), typeChips,
+    h('div', { class: 'muted', text: 'Muscle type (optional, makes the subject more muscular)' }), typeChips, strengthRow,
     h('div', { class: 'muted', text: 'Focus on (optional)' }), focusChips,
     h('div', { class: 'muted', text: 'Chest hair' }), hairChips];
   // Off by default and turned off again for every new photo: any jewelry wording makes the model add
@@ -812,7 +824,7 @@
     moreName.textContent = m ? 'Muscle & chest hair' : settings.style === 'gloss' ? 'Gloss options' : (settings.style === 'clean' || settings.style === 'mirror') ? 'Options' : 'Preservation';
     const on = [];
     if (m) {
-      if (settings.muscleType) on.push(settings.muscleType);
+      if (settings.muscleType) on.push(settings.muscleType + ((settings.muscleStrength || 100) < 100 ? ' ' + settings.muscleStrength + '%' : ''));
       settings.muscleFocus.forEach((f) => on.push(f));
       const hc = CHEST_HAIR_OPTS.find((x) => x[0] === settings.chestHair);
       if (hc && settings.chestHair !== 'off') on.push('Chest hair: ' + hc[1].toLowerCase());
@@ -828,15 +840,26 @@
     promptDetails);
   renderStyle();
   const hasMuscle = () => !!(MUSCLE_TYPES.find((x) => x[0] === settings.muscleType) || settings.muscleFocus.length);
+  // Strength slider for the muscle build: 100% is exactly the look described; lower keeps the muscle but eases off.
+  function strengthText() {
+    const v = Math.max(50, Math.min(100, Math.round(+settings.muscleStrength || 100)));
+    if (v >= 97) return '';
+    let how;
+    if (v >= 85) how = 'the same muscle size and shape, but a little less lean and conditioned, like the day after eating in a calorie surplus: slightly softer definition, less vascularity and a touch fuller';
+    else if (v >= 70) how = 'the same shape with somewhat less size, noticeably softer definition and a fuller, off-season look';
+    else how = 'a light version: roughly half the change, with natural, soft definition';
+    return ' Apply this build at about ' + v + '% strength: ' + how + '.';
+  }
   function muscleLines() {
     const parts = [];
     const t = MUSCLE_TYPES.find((x) => x[0] === settings.muscleType);
     const focus = settings.muscleFocus.length ? ' Focus the change on: ' + settings.muscleFocus.join(', ').toLowerCase() + '.' : '';
     const muscle = hasMuscle();
-    if (muscle) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + focus + ' ' + KEEP_COVER);
+    if (muscle) parts.push('Muscle edit: Make the subject more muscular. ' + (t ? t[1] : 'Keep it natural and realistic.') + strengthText() + focus + ' ' + KEEP_COVER);
     if (settings.chestHair === 'more') parts.push(CHEST_HAIR_MORE);
     else if (settings.chestHair === 'keep' && (muscle || settings.strict)) parts.push(muscle ? CHEST_HAIR_KEEP_MUSCLE : CHEST_HAIR_KEEP);
     if (!muscle && settings.strict) parts.push(KEEP_BODY);
+    parts.push(CLOTHES_LOCK);
     return parts;
   }
   // Background removal: the Remove background chip, or the Background remover model picked in Options.
@@ -848,9 +871,9 @@
     const typed = prompt.value.trim();
     if (bgMode()) return BG_TEXT;
     if (!settings.style) {
-      if (settings.quality === 'reduce') return PHONE_PROMPT + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
-      if (settings.quality === 'improve') { const r = IMPROVE_REQ + (typed ? '\n\n' + typed : ''); return settings.keepRules !== false ? 'EDIT REQUEST:\n' + r + '\n\n' + KEEP_RULES : r; }
-      return typed && settings.keepRules !== false ? 'EDIT REQUEST:\n' + typed + '\n\n' + KEEP_RULES + '\n\n' + ADDON_TEXT.keepq : typed;
+      if (settings.quality === 'reduce') return PHONE_PROMPT + '\n\n' + CLOTHES_LOCK + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
+      if (settings.quality === 'improve') { const r = IMPROVE_REQ + (typed ? '\n\n' + typed : ''); return settings.keepRules !== false ? 'EDIT REQUEST:\n' + r + '\n\n' + KEEP_RULES + '\n\n' + CLOTHES_LOCK : r; }
+      return typed && settings.keepRules !== false ? 'EDIT REQUEST:\n' + typed + '\n\n' + KEEP_RULES + '\n\n' + ADDON_TEXT.keepq + '\n\n' + CLOTHES_LOCK : typed;
     }
     const st = styleOf(settings.style);
     if (st && st.text) {
@@ -859,7 +882,7 @@
       // Loosen the main style's lock just enough for the extras.
       if ((ad.includes('phone') || ad.includes('improve')) && settings.style === 'clean') t = t.replace('Change only the mess in the room.', 'Change only the mess in the room and the photo quality described below.');
       if (ad.includes('clean') && settings.style === 'phone') t = t.replace('Do not crop, reposition, resize, or alter any physical elements. Modify only the photographic rendering and image quality.', 'Do not crop, reposition or resize anything. Apart from the room clean-up described below, do not alter any physical elements; otherwise modify only the photographic rendering and image quality.');
-      const extra = ad.map((a) => ADDON_TEXT[a]).join('\n\n');
+      const extra = [...ad.map((a) => ADDON_TEXT[a]), settings.style !== 'gloss' ? CLOTHES_LOCK : ''].filter(Boolean).join('\n\n');
       if (extra) { const k = t.indexOf('\n\nAVOID (negative prompt):'); t = k >= 0 ? t.slice(0, k) + '\n\n' + extra + t.slice(k) : t + '\n\n' + extra; }
       return t + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     }
@@ -897,7 +920,7 @@
     if (t.startsWith('EDIT REQUEST:\n') && t.indexOf('\n\nPRESERVATION RULES:') > 0) { t = t.slice(14, t.indexOf('\n\nPRESERVATION RULES:')).trim(); if (t.startsWith(IMPROVE_REQ)) t = t.slice(IMPROVE_REQ.length).trim(); return t; }
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
-    const m = /\n*(Muscle edit:|Chest hair:|Body: keep|ROOM CLEAN-UP \(also|PHOTO LOOK \(also|PHOTO QUALITY|PRESERVATION RULES:|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
+    const m = /\n*(Muscle edit:|Chest hair:|Body: keep|ROOM CLEAN-UP \(also|PHOTO LOOK \(also|PHOTO QUALITY|PRESERVATION RULES:|CLOTHING:\n|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
     return (m ? t.slice(0, m.index) : t).trim();
   };
 
@@ -996,7 +1019,7 @@
     customFull = null;
     // Start over also clears every prompt preset (style, muscle, focus, chest hair, strict rules, jewelry).
     // Model, quality, count and shape in Options are kept.
-    Object.assign(settings, { style: DEFAULTS.style, muscleType: DEFAULTS.muscleType, muscleFocus: [], chestHair: DEFAULTS.chestHair, strict: DEFAULTS.strict, keepRules: DEFAULTS.keepRules, addons: [], quality: 'keep' });
+    Object.assign(settings, { style: DEFAULTS.style, muscleType: DEFAULTS.muscleType, muscleFocus: [], muscleStrength: 100, chestHair: DEFAULTS.chestHair, strict: DEFAULTS.strict, keepRules: DEFAULTS.keepRules, addons: [], quality: 'keep' });
     saveSettings();
     chkStrict.checked = settings.strict !== false;
     chkKeep.checked = settings.keepRules !== false;
