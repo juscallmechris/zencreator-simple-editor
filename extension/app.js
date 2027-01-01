@@ -4,7 +4,7 @@
   if (window.__zcseApp) return;
   window.__zcseApp = true;
 
-  const VERSION = '1.27.0';
+  const VERSION = '1.27.1';
   const API = 'https://api.zencreator.pro';
   const LS = {
     key: 'zcse.apiKey', settings: 'zcse.settings', pending: 'zcse.pending', autoOpen: 'zcse.autoOpen',
@@ -138,6 +138,8 @@
   const CLEAN_PROMPT = "TIDY THE ROOM\n\nClean up the space around the subject so it looks freshly tidied, as if someone spent ten minutes putting things away before the photo was taken. It stays the same room in the same place.\n\nRemove loose clutter and mess: scattered items, trash, wrappers, empty containers, stray clothing, piles, cables, stains, smudges and dust. Straighten and smooth what stays, so surfaces look clear, fabrics look neat and nothing looks messy.\n\nKeep the room itself exactly as it is: same walls, floor, windows, doors, built-in features, large furniture, layout, colors, materials, lighting and time of day. Do not add anything new, do not redecorate and do not restyle the room.\n\nKeep the subject exactly as they are: same face, identity, body, pose, expression, skin, hair, clothing and everything they are holding or wearing.\n\nDo not crop, rotate, resize, zoom or shift the image. Keep the same camera angle, perspective, framing and composition. Change only the mess in the room.";
   // Your mirror-selfie prompt, word for word.
   const MIRROR_PROMPT = "Mirror Selfie to Third-Person Photograph\n\nTransform the uploaded mirror selfie into a realistic photograph that appears to have been taken by another person standing directly in front of the subject.\n\n* Remove the smartphone and naturally reposition the hand and arm into a relaxed, anatomically correct position.\n* Eliminate all visual indications that the photograph was taken through a mirror.\n* Correct mirrored text, logos, and clothing details to their proper orientation.\n* Preserve the subject’s exact facial identity, facial features, skin tone, beard, hairstyle, physique, clothing, and accessories.\n* Maintain the original body proportions, facial expression, and overall demeanor.\n* Adjust the subject’s gaze naturally toward the photographer’s camera.\n* Reconstruct any areas originally obscured by the smartphone.\n* Maintain realistic lighting, shadows, skin texture, fabric details, and photographic imperfections.\n* Adjust the camera perspective and background geometry as necessary to establish a believable third-person viewpoint.\n\nThe final image should resemble an authentic, casually captured smartphone portrait taken by another person—not a mirror selfie, professional studio portrait, or AI-generated reconstruction. Avoid excessive retouching, artificial skin smoothing, or unnecessary changes to the subject’s appearance.";
+  // Added after the mirror-selfie prompt (which stays word for word): its "adjust the camera perspective" line let models re-crop, zoom in and bulk up.
+  const MIRROR_FRAMING = 'FRAMING, POSE AND BUILD (these override any perspective change above):\nKeep the original framing exactly: the same crop and aspect ratio, and the same amount of the body in view. If the photo shows the subject head to toe, the result shows them head to toe. Keep the same camera distance and the same size of the subject in the frame; do not zoom in, move closer or crop tighter. Keep the same stance, leg position, posture and pose; only the arm and hand that held the phone change. Keep the exact same body size, build and muscle definition; do not make the subject bigger, leaner or more muscular. Change the perspective only as little as needed to remove the mirror look.';
   const STYLES = [
     { id: 'muscle', label: 'Muscle', note: 'Muscle: strict photo rules that keep the photo and person exactly as they are, plus the optional muscle and chest hair choices below.' },
     { id: 'clean', label: 'Clean up room', note: 'Clean up room: tidies the space around the person (clutter, trash, mess) so it looks freshly cleaned, while it stays the same room and the person stays exactly the same. Anything you type is added as an extra request, e.g. "also clear the nightstand".', text: CLEAN_PROMPT },
@@ -882,7 +884,7 @@
       // Loosen the main style's lock just enough for the extras.
       if ((ad.includes('phone') || ad.includes('improve')) && settings.style === 'clean') t = t.replace('Change only the mess in the room.', 'Change only the mess in the room and the photo quality described below.');
       if (ad.includes('clean') && settings.style === 'phone') t = t.replace('Do not crop, reposition, resize, or alter any physical elements. Modify only the photographic rendering and image quality.', 'Do not crop, reposition or resize anything. Apart from the room clean-up described below, do not alter any physical elements; otherwise modify only the photographic rendering and image quality.');
-      const extra = [...ad.map((a) => ADDON_TEXT[a]), settings.style !== 'gloss' ? CLOTHES_LOCK : ''].filter(Boolean).join('\n\n');
+      const extra = [settings.style === 'mirror' ? MIRROR_FRAMING : '', ...ad.map((a) => ADDON_TEXT[a]), settings.style !== 'gloss' ? CLOTHES_LOCK : ''].filter(Boolean).join('\n\n');
       if (extra) { const k = t.indexOf('\n\nAVOID (negative prompt):'); t = k >= 0 ? t.slice(0, k) + '\n\n' + extra + t.slice(k) : t + '\n\n' + extra; }
       return t + (typed ? '\n\nADDITIONAL REQUEST\n\n' + typed : '');
     }
@@ -920,7 +922,7 @@
     if (t.startsWith('EDIT REQUEST:\n') && t.indexOf('\n\nPRESERVATION RULES:') > 0) { t = t.slice(14, t.indexOf('\n\nPRESERVATION RULES:')).trim(); if (t.startsWith(IMPROVE_REQ)) t = t.slice(IMPROVE_REQ.length).trim(); return t; }
     const i = t.indexOf('EDIT REQUEST:\n');
     if (t.startsWith('Treat the uploaded photograph') && i >= 0) t = t.slice(i + 14);
-    const m = /\n*(Muscle edit:|Chest hair:|Body: keep|ROOM CLEAN-UP \(also|PHOTO LOOK \(also|PHOTO QUALITY|PRESERVATION RULES:|CLOTHING:\n|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
+    const m = /\n*(Muscle edit:|Chest hair:|Body: keep|ROOM CLEAN-UP \(also|PHOTO LOOK \(also|PHOTO QUALITY|PRESERVATION RULES:|CLOTHING:\n|FRAMING, POSE AND BUILD|TARGET REGION:|Strict Edit Constraints:)/.exec(t);
     return (m ? t.slice(0, m.index) : t).trim();
   };
 
