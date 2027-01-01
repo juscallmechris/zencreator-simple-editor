@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.26.0 — 2027-01-01
+- **Mirror selfie → photo** prompt style: your "Mirror Selfie to Third-Person Photograph" prompt, word for word. It turns a mirror selfie into a photo that looks taken by someone in front of you: phone removed, arm relaxed, mirrored text fixed, eyes to the camera, with your face, body and clothes kept. Photo quality (Keep as is by default) still applies, and anything you type is added as an extra request.
+
 ## 1.25.1 — 2026-12-29
 - Fixed the editor being wider than the iPhone screen in Safari (the Edit button and result cards were cut off on the right). Safari ignores the flex layout on the folded options' one-line summary, so that long line pushed the whole page wider. The summary now lays out inside its own box, and cards can't grow past the screen.
 
