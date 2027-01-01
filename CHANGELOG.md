@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.27.1 — 2027-01-01
+- **Mirror selfie → photo keeps the framing, pose and build.** Your prompt is still sent word for word, but its "adjust the camera perspective" line let the model crop in closer, change the stance and make the body bigger. A rule after it now keeps the same crop and amount of body in view (head to toe stays head to toe), the same camera distance, the same stance and pose except the phone arm, and the exact same build.
+
 ## 1.27.0 — 2027-01-01
 - **Clothes stay on in every style.** Every prompt except Plastic gloss (which already has its own clothing rule) now ends with a clothing rule: keep everything you're wearing intact, and don't open, unzip, cut, lift or remove anything to show skin or muscles. If you type a clothing change yourself, only that piece changes. This covers Mirror selfie → photo, Muscle, Clean up room, Photo quality, and no style.
 - **Chest hair is "Leave out" by default** (it was "Keep as is"). Naming the chest in every Muscle prompt nudged models to bare it. Pick Keep as is or Add more when you want it. The build descriptions also no longer say "visible abs", for the same reason.
